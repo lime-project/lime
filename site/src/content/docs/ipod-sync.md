@@ -31,7 +31,7 @@ what to put on it:
 
 - Songs you rate highly and play often come first; songs you skip come last.
 - Each song gets a format: **original** (if the iPod can play it), **Apple Lossless**, or
-  **AAC** from 320 down to 96 kbps. Lime chooses the best quality that still lets the most music fit.
+  **AAC** from 192 down to 96 kbps (the Windows AAC encoder tops out at 192). Lime chooses the best quality that still lets the most music fit.
 - Albums that are nearly complete get completed rather than left with a few songs missing.
 - Choose a strategy under **Fill with** (*Most music*, *Balanced* or *Best quality for favourites*),
   and the lowest and highest quality you'll accept.

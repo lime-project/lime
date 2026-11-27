@@ -4,3 +4,4 @@
 *.bin binary
 *.jpg binary
 *.flac binary
+site/public/updates/*.json -text

@@ -1,7 +1,7 @@
 ---
 title: Lime 0.1.0 alpha
 description: The first public alpha of Lime, a free music manager for Windows with secure CD ripping, iPod sync that fits, a 3D Album Flow and more.
-date: 2026-11-27
+date: 2026-11-26
 version: 0.1.0-alpha.1
 ---
 

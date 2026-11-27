@@ -1,4 +1,18 @@
 {
-  "placeholder": true,
-  "note": "Placeholder. At release time this file is replaced by the signed alpha.json produced by lime-pack (dist/<version>/alpha.json). See site/README.md. Lime rejects this file because it has no valid signature."
+  "format": 1,
+  "product": "Lime",
+  "channel": "alpha",
+  "version": "0.1.0-alpha.1",
+  "release_date": "2026-11-27",
+  "min_supported_version": "0.1.0-alpha.1",
+  "notes": "# Lime 0.1.0-alpha.1\n\nThe first public alpha of Lime, a free music manager for Windows 10 and 11 (64-bit). This is an early build with rough edges: back up your music library before you start.\n\n## What's in this alpha\n\n- Music library: songs, albums, artists and genres, ratings, play counts, smart and manual playlists, tag and artwork editing, search, and folder organizing with undo.\n- Library import from a library XML file (ratings, play counts and playlists).\n- Secure CD ripping (Secure, Paranoid and Burst modes) with AccurateRip and CUETools database (CTDB) verification, cue sheets and rip logs.\n- iPod sync that fits (experimental): Lime chooses what goes on the iPod and in which format, original, Apple Lossless or AAC. Sync to folders, USB players and SD cards too.\n- Album Flow, an album grid with a gatefold view, Now Playing with visualizers, and a mini player.\n- Missing tracks finder (via MusicBrainz) and watch folders that import new music automatically.\n- Optional Soulseek client, off until you accept its agreement; sharing is off by default.\n- Volume leveling (ReplayGain), measured in the background.\n- Signed updates: Lime checks for a new alpha once a day (you can turn this off) and only installs updates signed with the project's key.\n- No telemetry. Online lookups are off until you turn them on.\n\n## Known issues\n\n- iPod sync and CD ripping are new and haven't been tested on many devices and drives yet.\n- Database signing for the iPod classic hasn't been tested on real hardware yet.\n- An iPod database backup is taken automatically before every sync. You can restore it from the Sync dialog or File > Restore iPod Database.\n- iPhone and iPod touch aren't supported. The iPod nano 5th and 6th generation are read-only.\n- The Soulseek client is new. Transfers aren't remembered across restarts yet.\n- The read offset of a CD drive can't be entered by hand yet; it is set up through AccurateRip.\n- High-DPI layouts haven't been tested.\n- Alpha builds aren't code-signed, so Windows SmartScreen may warn about the installer (More info, then Run anyway). Check the SHA-256 checksum first.\n- Lime installs for the current Windows user only.\n- Output is through the Windows audio mixer (shared mode); exclusive mode isn't available yet.\n- Some formats Lime lists in the library (for example Opus, WavPack and Monkey's Audio) may not play yet.\n- The portable version stores its data in your user profile and doesn't install updates itself.\n- Portable copies show \"Unknown app\" in the Windows media controls.\n- macOS and Linux versions aren't available yet.\n- If Lime crashes, a crash report is saved on your PC under %LOCALAPPDATA%\\Lime\\crashes. Nothing is sent automatically.\n\n## Reporting bugs\n\nPlease open an issue at https://github.com/lime-project/lime/issues with your Lime version (Help, About Lime), your Windows version, and what you did and what happened. Attach the crash report if there is one, and for ripping problems the rip's .log file. Don't attach your library database to a public issue.\n\nBack up your library before trying new features. Thank you for testing Lime!\n",
+  "page_url": "https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.1",
+  "setup": {
+    "url": "https://github.com/lime-project/lime/releases/download/v0.1.0-alpha.1/LimeSetup-0.1.0-alpha.1.exe",
+    "size": 11921480,
+    "sha256": "56c93a6e8a7ff9795d716966e8366b3cefa38376e5b63a118b07a782d625bbc2"
+  },
+  "expires": 1798347790,
+  "key_id": "dbfd7bddbdf20ba1",
+  "signature": "me1Bm+aVIXOeqYysHjL5OD7istxNw8bIA38FQOtIWSXmmoMPOrMSqVFx3PqSnrJr6+mEHc4W3tZf2G6gfTbYAQ=="
 }

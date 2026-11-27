@@ -1,0 +1,4 @@
+{
+  "placeholder": true,
+  "note": "Placeholder. At release time this file is replaced by the signed alpha.json produced by lime-pack (dist/<version>/alpha.json). See site/README.md. Lime rejects this file because it has no valid signature."
+}

@@ -1,0 +1,138 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+import library from '../assets/screenshots/library.png';
+import rip from '../assets/screenshots/rip.png';
+import flow from '../assets/screenshots/flow.png';
+import gatefold from '../assets/screenshots/gatefold.png';
+import mini from '../assets/screenshots/mini.png';
+import { url } from '../lib/url';
+---
+<Base title="Features"
+      description="What Lime does: a lossless library, secure CD ripping with AccurateRip, iPod sync that fits, a 3D album flow, gatefold album view, Now Playing visualizer, missing-tracks finder and watch folders.">
+  <h1>Features</h1>
+  <p>
+    Lime is a native Windows program written in Rust. It starts quickly and stays quick with
+    very large libraries.
+  </p>
+
+  <section class="spot" id="library" aria-labelledby="h-library">
+    <h2 id="h-library">A lossless library</h2>
+    <Shot src={library} id="f-library" variant="float" alt="Lime's main window: column browser for genre, artist and album above a song list, with a song playing" caption="Songs view with the column browser" />
+    <ul class="checks">
+      <li>FLAC first; also plays MP3, AAC/M4A, Apple Lossless, Ogg Vorbis, WAV and AIFF.</li>
+      <li>Column browser, ratings, play counts, smart and manual playlists, tag and artwork editing.</li>
+      <li>Imports an XML library file with ratings, play counts and playlists.</li>
+      <li>Organizes files into folders by a naming template, with undo.</li>
+      <li>Finds duplicates and dead tracks; analyzes loudness.</li>
+    </ul>
+  </section>
+
+  <section class="spot" id="ripping" aria-labelledby="h-ripping">
+    <h2 id="h-ripping">Secure CD ripping</h2>
+    <Shot src={rip} id="f-rip" variant="float" alt="Rip CD view during a rip: disc artwork, LCD readout showing track 1 at 9.7x, drive capability badges and per-track progress" caption="Ripping Lime's simulated demo disc" />
+    <ul class="checks">
+      <li><strong>Secure</strong> mode reads every sector twice and re-reads mismatches; <strong>Paranoid</strong> is stricter, <strong>Burst</strong> is fast.</li>
+      <li>Test &amp; copy, C2 error pointers, drive cache defeat and read-offset correction.</li>
+      <li>Verification against AccurateRip and the CUETools database.</li>
+      <li>FLAC with ReplayGain tags, optional ALAC and AAC copies, cue sheet, log and cover art.</li>
+      <li>Detects hidden track one audio, pre-emphasis, ISRC and CD-Text.</li>
+    </ul>
+    <p><a href={url('/docs/ripping/')}>Ripping guide&nbsp;&raquo;</a></p>
+  </section>
+
+  <section class="spot" id="ipod" aria-labelledby="h-ipod">
+    <h2 id="h-ipod">iPod sync that fits <span class="badge-alpha">Experimental</span></h2>
+    <p>
+      When your library is bigger than your iPod, Lime picks what goes on it based on your
+      ratings and play counts, and chooses a format per song so the most music fits: lossless
+      where there's room, AAC where there isn't. Nearly complete albums are completed, and a
+      <em>Why?</em> box explains each choice.
+    </p>
+    <ul class="checks">
+      <li>iPod classic, nano (1st-4th generation), mini and shuffle, in disk mode.</li>
+      <li>Play counts and ratings from the iPod are merged back into your library.</li>
+      <li>Also syncs to a folder or USB player, keeping FLAC if the player supports it.</li>
+    </ul>
+    <p>Back up your iPod before the first sync. <a href={url('/docs/ipod-sync/')}>iPod sync guide&nbsp;&raquo;</a></p>
+  </section>
+
+  <section class="spot" id="albums" aria-labelledby="h-albums">
+    <h2 id="h-albums">3D album flow and gatefold view</h2>
+    <p>
+      <strong>View › Album Flow</strong> lines up your covers in 3D above the song list. Drag,
+      scroll or use the arrow keys to flip through; <kbd>Enter</kbd> plays the centred album.
+    </p>
+    <p>
+      <strong>View › as Album Grid</strong> shows your library as covers. Click one and it unfolds
+      like a gatefold sleeve: tracklist on one side, the disc on the other.
+    </p>
+    <div class="pair">
+      <Shot src={flow} id="f-flow" variant="thumb" alt="3D album flow with the centred album facing the viewer and neighbouring covers tilted to each side" caption="3D album flow" />
+      <Shot src={gatefold} id="f-gatefold" variant="thumb" alt="Album grid with an album opened as a gatefold showing its tracklist next to a disc" caption="Album grid with a gatefold open" />
+    </div>
+  </section>
+
+  <section class="spot" id="now-playing" aria-labelledby="h-np">
+    <h2 id="h-np">Now Playing and mini player</h2>
+    <Shot src={mini} id="f-mini" variant="float" alt="Mini player: small window with cover, LCD time display, spectrum analyzer, transport buttons and volume slider" caption="Mini player" />
+    <p>
+      Press <kbd>N</kbd> in the album flow for Now Playing: the cover, its disc and a real-time
+      visualizer. <kbd>V</kbd> cycles the styles, <kbd>T</kbd> toggles theatre mode.
+    </p>
+    <p>
+      The mini player (<kbd>Ctrl</kbd>+<kbd>M</kbd>) has an LCD display with a spectrum analyzer
+      or oscilloscope and can stay on top.
+    </p>
+  </section>
+
+  <section class="spot" id="complete" aria-labelledby="h-complete">
+    <h2 id="h-complete">Missing tracks and watch folders</h2>
+    <p>
+      <strong>Library › Find Missing Tracks</strong> compares your albums with MusicBrainz and lists
+      exactly which tracks are missing. Lookups are off until you turn them on.
+    </p>
+    <p>
+      Watch folders import new music from, say, your downloads folder: in place, or copied or
+      moved into your library. Zip files are unpacked and every import can be undone.
+      <a href={url('/docs/library/#watch-folders')}>How to set one up&nbsp;&raquo;</a>
+    </p>
+  </section>
+
+  <section class="spot" id="soulseek" aria-labelledby="h-soulseek">
+    <h2 id="h-soulseek">Soulseek integration</h2>
+    <p>
+      Lime has its own Soulseek client built in. Search the Soulseek network, browse a user's
+      shared folders and download whole albums without leaving Lime. It stays off until you
+      turn it on and accept its terms, and sharing is off unless you choose folders to share.
+    </p>
+    <ul class="checks">
+      <li>Results grouped as album folders or single files, with filters for lossless, bitrate, free slots and complete albums.</li>
+      <li>Search syntax: exclude words with <code>-live</code>, filter with <code>bitrate&gt;=320</code>, <code>ext:flac</code> and more.</li>
+      <li>Every download is checked before it reaches your library: real audio format, length and FLAC checksums. Images are re-saved from their pixels.</li>
+      <li>Works with Missing tracks: a wishlist keeps looking for incomplete albums and marks the ones it finds.</li>
+      <li>Downloads land in a watch folder and are added to your library automatically.</li>
+    </ul>
+    <p class="small">You are responsible for complying with copyright law where you live. See <a href={url('/legal/#soulseek')}>Legal</a>.</p>
+  </section>
+
+  <section class="spot" id="playback" aria-labelledby="h-playback">
+    <h2 id="h-playback">Playback</h2>
+    <ul class="checks">
+      <li>Gapless playback, including MP3 and AAC encoder delay trimming.</li>
+      <li>Volume levelling by track or album (ReplayGain) with a soft limiter.</li>
+      <li>Optional crossfade that skips songs from the same album.</li>
+      <li>10-band equalizer and output device choice.</li>
+      <li>Media keys work while Lime is in the background.</li>
+    </ul>
+  </section>
+
+  <section class="spot" id="more" aria-labelledby="h-more">
+    <h2 id="h-more">Also</h2>
+    <ul class="checks">
+      <li>Two skins, Midnight and Midnight Flat, and <a href={url('/docs/shortcuts/')}>keyboard shortcuts</a> for almost everything.</li>
+      <li>Exports your library to an XML library file.</li>
+      <li>Signed automatic updates, checked at most once a day; can be turned off.</li>
+    </ul>
+  </section>
+</Base>

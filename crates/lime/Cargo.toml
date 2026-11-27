@@ -1,0 +1,87 @@
+[package]
+name = "lime"
+description = "Lime - library-first music manager with a native Win32 UI."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-audio = { path = "../lime-audio" }
+lime-db = { path = "../lime-db" }
+lime-search = { path = "../lime-search" }
+lime-scan = { path = "../lime-scan" }
+lime-smart = { path = "../lime-smart" }
+lime-tags = { path = "../lime-tags" }
+lime-art = { path = "../lime-art" }
+lime-organize = { path = "../lime-organize" }
+lime-ops = { path = "../lime-ops" }
+lime-rip = { path = "../lime-rip" }
+lime-ipod = { path = "../lime-ipod" }
+lime-fit = { path = "../lime-fit" }
+lime-encode = { path = "../lime-encode" }
+lime-slsk = { path = "../lime-slsk" } # slsk:
+lime-update = { path = "../lime-update", features = ["net"] } # update:
+# slsk: the mock peers generate cover pictures (same crate lime-art uses).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_GdiPlus",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug", # crash: unhandled-exception filter
+    "Win32_System_Kernel", # crash: EXCEPTION_POINTERS
+    "Win32_System_Memory",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Performance",
+    "Win32_System_Threading",
+    "Win32_Security_Cryptography", # slsk: DPAPI
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# albumflow: Direct3D 11 renderer (same version cpal already pulls in).
+windows = { version = "0.54", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    # smtc: System Media Transport Controls + taskbar thumbnail buttons.
+    "Foundation",
+    "Media",
+    "Storage_Streams",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+# The packager's end-to-end update test only (never shipped): honours
+# LIME_UPDATE_FEED / http://localhost feeds and adds the hidden
+# --update-check / --update-apply switches (see src/cli.rs).
+dev-feed = ["lime-update/dev-feed"]
+
+[[bin]]
+name = "Lime"
+path = "src/main.rs"
+
+[build-dependencies]
+embed-manifest = "1"
+serde_json = "1" # about: notices (shared generator, see build.rs)

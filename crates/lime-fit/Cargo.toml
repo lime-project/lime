@@ -1,0 +1,13 @@
+[package]
+name = "lime-fit"
+description = "Lime device fit planner: chooses which tracks go on a portable device and at which encoding tier to make the best use of its space."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+rusqlite = { workspace = true }

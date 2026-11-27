@@ -1,0 +1,16 @@
+---
+/** A classic titled box: coloured title strip, 1px border. */
+interface Props {
+  title: string;
+  /** Heading element for the title strip. */
+  tag?: 'h2' | 'h3' | 'div';
+  as?: 'section' | 'aside' | 'div' | 'nav';
+  label?: string;
+}
+const { title, tag = 'h2', as: Tag = 'section', label } = Astro.props;
+const Title = tag;
+---
+<Tag class="box" aria-label={label}>
+  <Title class="box-title">{title}</Title>
+  <div class="box-body"><slot /></div>
+</Tag>

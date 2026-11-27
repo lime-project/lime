@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE, LICENSE_URL, THIRD_PARTY_URL, REPO_URL } from '../config';
+---
+<Base title="Legal"
+      description="Lime's license, third-party notices, trademark notices and the Soulseek feature disclaimer.">
+  <div class="prose">
+    <h1>Legal</h1>
+
+    <h2 id="license">License</h2>
+    <p>
+      Lime is free software under the GNU General Public License v3.0 only
+      (<strong>{SITE.licenseName}</strong>, SPDX <code>{SITE.license}</code>), published by {SITE.publisher}.
+      The full text is in the <a href={LICENSE_URL} rel="noopener">LICENSE</a> file in the
+      <a href={REPO_URL} rel="noopener">repository</a>.
+    </p>
+    <p>
+      In plain words: you can use, study, share and modify Lime. If you distribute a modified version,
+      you must share its source code under the same license.
+    </p>
+    <p>
+      Lime is provided “as is”, without warranty of any kind. Alpha releases in particular may contain
+      bugs; keep backups of your music and your library.
+    </p>
+
+    <h2 id="third-party">Third-party software</h2>
+    <p>
+      Lime is built with open-source components, each under its own license. Their notices ship with
+      Lime as <code>THIRD-PARTY-NOTICES.txt</code> (in the installation folder and the portable zip) and are
+      also <a href={THIRD_PARTY_URL} rel="noopener">available online</a>.
+    </p>
+    <p>
+      Online lookups use services run by others: MusicBrainz and the Cover Art Archive (MetaBrainz
+      Foundation), AccurateRip, and the CUETools database. Their data and terms belong to them.
+      Cover images from the Cover Art Archive are downloaded by your copy of Lime for your own library;
+      the Lime project does not host or redistribute them.
+    </p>
+
+    <h2 id="trademarks">Trademarks</h2>
+    <p>
+      Lime is an independent project. It is not affiliated with, endorsed by or sponsored by Apple Inc.,
+      Microsoft Corporation, the Soulseek project, the MetaBrainz Foundation, AccurateRip or CUETools.
+    </p>
+    <p>
+      iPod, iPod classic, iPod nano, iPod mini, iPod shuffle, iPod touch, iPhone and Apple Lossless
+      are trademarks of Apple Inc., registered in the U.S. and other countries. Windows is a trademark of the
+      Microsoft group of companies. Soulseek is a trademark of its respective owner. Other names are the
+      property of their respective owners and are used only to describe compatibility.
+    </p>
+    <p>
+      The Lime name, icon and this website's artwork are original works of the Lime project. All album
+      titles, artists and cover art shown in screenshots are fictional.
+    </p>
+
+    <h2 id="soulseek">Soulseek feature</h2>
+    <p>
+      Lime includes an optional client for the Soulseek peer-to-peer network, intended for finding
+      music you are entitled to obtain, such as missing tracks from albums you own or music shared by its
+      creators. The feature is locked until you read and accept its terms in the app.
+    </p>
+    <p>
+      You are responsible for complying with copyright law and the terms of the network in your country.
+      Downloading or sharing material without the rights holder's permission may be illegal. The Lime project
+      does not host, index or provide any content, and does not monitor or control what users search for,
+      download or share. Sharing is off by default. While connected, other users can see your username and
+      IP address.
+    </p>
+
+    <h2 id="contact">Contact</h2>
+    <p>For legal questions, please open an issue in the <a href={REPO_URL} rel="noopener">repository</a>.</p>
+  </div>
+</Base>

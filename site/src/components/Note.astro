@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+interface Props { kind?: 'info' | 'warn'; title?: string }
+const { kind = 'info', title } = Astro.props;
+---
+<div class:list={['note', kind]} role="note">
+  <Icon name={kind === 'warn' ? 'warning' : 'info'} size={24} />
+  <div>
+    {title && <p class="note-title">{title}</p>}
+    <slot />
+  </div>
+</div>

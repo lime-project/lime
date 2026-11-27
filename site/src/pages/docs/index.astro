@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import { docsSorted } from '../../lib/docs';
+import { url } from '../../lib/url';
+
+const docs = await docsSorted();
+---
+<Base title="Docs" description="How to install Lime, add your music, import a library file, rip CDs, sync an iPod and more.">
+  <h1>Docs</h1>
+  <p>
+    New to Lime? Read <a href={url('/docs/install/')}>Installing Lime</a> and
+    <a href={url('/docs/library/')}>Your library</a>; the rest can wait until you need it.
+  </p>
+  <ul class="docs-index">
+    {docs.map((d) => (
+      <li><a href={url(`/docs/${d.id}/`)}><strong>{d.data.title}</strong></a><br />{d.data.description}</li>
+    ))}
+  </ul>
+</Base>

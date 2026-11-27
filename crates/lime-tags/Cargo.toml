@@ -1,0 +1,20 @@
+[package]
+name = "lime-tags"
+description = "Lime tag + technical-info reading and writing, embedded artwork (lofty)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[features]
+# Programmatic test-fixture generators (minimal valid WAV/AIFF/MP3/FLAC/Opus/
+# M4A/WavPack files). Off by default; enabled by dependants' dev-dependencies.
+fixtures = []
+
+[dependencies]
+lofty = "0.22"
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

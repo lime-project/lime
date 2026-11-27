@@ -1,0 +1,21 @@
+{
+  "$comment": "Updated at release time by `npm run release:import -- <dist folder>` (see README). sha256/size are null until the real, release-key-signed build is published; the page then shows placeholders instead of checksums.",
+  "version": "0.1.0-alpha.1",
+  "channel": "alpha",
+  "date": "2026-11-27",
+  "published": false,
+  "files": [
+    {
+      "kind": "setup",
+      "name": "LimeSetup-0.1.0-alpha.1.exe",
+      "size": null,
+      "sha256": null
+    },
+    {
+      "kind": "portable",
+      "name": "Lime-0.1.0-alpha.1-portable.zip",
+      "size": null,
+      "sha256": null
+    }
+  ]
+}

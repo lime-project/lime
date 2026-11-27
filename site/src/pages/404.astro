@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+---
+<Base title="Page not found" noindex description="This page could not be found.">
+  <h1>Page not found</h1>
+  <p>There's no page at this address. It may have moved, or the link may be out of date.</p>
+  <ul class="arrows">
+    <li><a href={url('/')}>Home</a></li>
+    <li><a href={url('/download/')}>Download Lime</a></li>
+    <li><a href={url('/docs/')}>Docs</a></li>
+    <li><a href={url('/faq/')}>FAQ</a></li>
+  </ul>
+</Base>

@@ -1,0 +1,17 @@
+[package]
+name = "lime-db"
+description = "Lime library database: SQLite schema, migrations, queries, FTS search, play statistics, playlists."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-search = { path = "../lime-search" }
+lime-smart = { path = "../lime-smart" }
+rusqlite = { workspace = true, features = ["functions"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

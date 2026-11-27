@@ -1,0 +1,15 @@
+[package]
+name = "lime-art"
+description = "Lime album art: source lookup (embedded/folder), thumbnail disk cache, async loader, palette extraction."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lofty = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+fast_image_resize = "6"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+thiserror = { workspace = true }

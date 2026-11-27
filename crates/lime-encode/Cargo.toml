@@ -1,0 +1,27 @@
+[package]
+name = "lime-encode"
+description = "Lime transcoding for iPod sync: any library file -> ALAC/AAC .m4a (gapless, tags, iPod volume-adjustment data), with a transcode cache."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+symphonia = { version = "0.5", features = ["all"] }
+rubato = "0.16"
+lofty = "0.22"
+sha1 = "0.10"
+ebur128 = "0.1"
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.54", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_Media_MediaFoundation",
+] }
+
+[dev-dependencies]
+flacenc = "0.5"
+tempfile = "3"

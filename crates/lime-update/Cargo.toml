@@ -1,0 +1,24 @@
+[package]
+name = "lime-update"
+description = "Lime versioning, build info, signed update manifests, install info and the update client."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[features]
+default = []
+# The HTTPS update client (feed fetch + download). The installer does not need it.
+net = ["dep:ureq"]
+# Developer/test builds only: honour the LIME_UPDATE_FEED override and allow
+# plain-http loopback feeds in release builds (debug builds always do).
+dev-feed = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
+ed25519-dalek = "2"
+ureq = { version = "2", default-features = false, features = ["tls"], optional = true }

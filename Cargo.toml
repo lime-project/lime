@@ -1,0 +1,51 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0-alpha.1"
+license = "GPL-3.0-only"
+# Project addresses: the ONE place to set them before a release (see
+# RELEASING.md). `repository` is the contact URL in the User-Agent of online
+# lookups (MusicBrainz asks for one) and the base of release download / page
+# links; `homepage` hosts the signed update feed (<homepage>/updates/<channel>.json).
+# `lime-pack build` refuses to package while they still hold the OWNER/REPO
+# placeholders.
+repository = "https://github.com/lime-project/lime"
+homepage = "https://lime-project.github.io/lime"
+
+[workspace.dependencies]
+rusqlite = { version = "0.43", features = ["bundled"] }
+thiserror = "2"
+
+# Integer overflow panics (instead of wrapping) in release builds of the
+# crates that parse network / untrusted data. Not workspace-wide: the
+# audio DSP, encoder and rendering loops stay unchecked.
+[profile.release.package.lime-slsk]
+overflow-checks = true
+
+[profile.release.package.lime-update]
+overflow-checks = true
+
+[profile.release.package.lime-tags]
+overflow-checks = true
+
+# Shipping profile used by lime-pack: smaller, faster binaries (slow to
+# build, so day-to-day `--release` builds stay incremental). Panics still
+# unwind (decoder workers rely on catch_unwind).
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+debug = false
+
+[profile.dist.package.lime-slsk]
+overflow-checks = true
+
+[profile.dist.package.lime-update]
+overflow-checks = true
+
+[profile.dist.package.lime-tags]
+overflow-checks = true

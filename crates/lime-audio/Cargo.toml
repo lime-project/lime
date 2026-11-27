@@ -1,0 +1,20 @@
+[package]
+name = "lime-audio"
+description = "Lime playback engine: decode -> ReplayGain -> resample -> output, gapless."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+symphonia = { version = "0.5", features = ["all"] }
+cpal = "0.15"
+rubato = "0.16"
+ebur128 = "0.1"
+thiserror.workspace = true
+
+[dev-dependencies]
+# examples/loudness_check.rs (developer tool, never shipped)
+lime-tags = { path = "../lime-tags" }
+serde_json = "1"

@@ -1,0 +1,38 @@
+[package]
+name = "lime-ops"
+description = "Lime library operations used by the GUI: library XML import/export mapping, organize, folder/iPod sync, tag editing, loudness analysis, CD ripping glue."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-db = { path = "../lime-db" }
+lime-smart = { path = "../lime-smart" }
+lime-tags = { path = "../lime-tags" }
+lime-scan = { path = "../lime-scan" }
+lime-art = { path = "../lime-art" }
+lime-libxml = { path = "../lime-libxml" }
+lime-organize = { path = "../lime-organize" }
+lime-sync = { path = "../lime-sync" }
+lime-safefs = { path = "../lime-safefs" }
+lime-ipod = { path = "../lime-ipod" }
+lime-audio = { path = "../lime-audio" }
+lime-rip = { path = "../lime-rip" }
+lime-fit = { path = "../lime-fit" }
+lime-encode = { path = "../lime-encode" }
+serde = { version = "1", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+rayon = "1"
+rusqlite.workspace = true
+serde_json = "1"
+thiserror.workspace = true
+walkdir = "2"
+notify = "8"
+flate2 = "1"
+
+[dev-dependencies]
+lime-tags = { path = "../lime-tags", features = ["fixtures"] }
+tempfile = "3"
+flacenc = "0.5"

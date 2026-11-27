@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.astro/
+tools/icon-export/out/
+tools/icon-export/target/
+*.log

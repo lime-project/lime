@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import Note from '../components/Note.astro';
+import { url } from '../lib/url';
+---
+<Base title="Privacy"
+      description="What Lime sends over the internet, and when: no telemetry, all lookups opt-in, the update check sends only the version.">
+  <div class="prose">
+    <h1>Privacy</h1>
+    <Note kind="info" title="In short">
+      <p>
+        Lime has <strong>no telemetry, no analytics, no ads and no account</strong>. Out of the
+        box, the only thing it does online is a daily update check that sends nothing but its
+        version number. Everything else is off until you turn it on.
+      </p>
+    </Note>
+
+    <h2>What Lime sends, and when</h2>
+    <table>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Default</th><th scope="col">What is sent</th><th scope="col">To</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Update check</td><td>On, at most once a day (turn off under Help)</td>
+          <td>A plain request for the update feed; the only identifying detail is Lime's version, in the user agent</td>
+          <td>This website</td>
+        </tr>
+        <tr>
+          <td>CD lookups: names</td><td>Off</td>
+          <td>The disc ID and table of contents (track start positions)</td>
+          <td>MusicBrainz</td>
+        </tr>
+        <tr>
+          <td>CD lookups: cover</td><td>Off</td>
+          <td>The MusicBrainz release ID of the disc</td>
+          <td>Cover Art Archive</td>
+        </tr>
+        <tr>
+          <td>Rip verification and drive offset</td><td>Off</td>
+          <td>Disc IDs computed from the table of contents</td>
+          <td>AccurateRip</td>
+        </tr>
+        <tr>
+          <td>Rip verification</td><td>Off</td>
+          <td>The table of contents</td>
+          <td>CUETools database (CTDB)</td>
+        </tr>
+        <tr>
+          <td>Library lookups (missing tracks, import tags)</td><td>Off (separate switch)</td>
+          <td>Album titles, artist names, track counts and MusicBrainz IDs</td>
+          <td>MusicBrainz, Cover Art Archive</td>
+        </tr>
+        <tr>
+          <td>Soulseek</td><td>Locked</td>
+          <td>Only after you read and accept its terms and sign in: your Soulseek username, searches and transfers. While connected, other users can see your username and IP address.</td>
+          <td>The Soulseek network</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      CD and library lookups are turned on in <strong>Preferences › Online lookups</strong>. Lookups
+      identify themselves as <code>Lime/&lt;version&gt; ( project web address )</code> (MusicBrainz asks for a contact address) and never include your name, your
+      computer's name, file paths, your drive's serial number or your listening history. CD lookups are
+      cached on your PC (<code>%LOCALAPPDATA%\Lime\cache</code>) so each disc is looked up only once; library
+      lookups are stored in your library database and refreshed after 30 days.
+      Lime never submits rips or results to these services.
+    </p>
+    <p>
+      As with any internet request, the services you connect to can see your IP address. Their
+      own privacy policies apply: MusicBrainz and the Cover Art Archive (MetaBrainz Foundation),
+      AccurateRip, and the CUETools database.
+    </p>
+
+    <h2>What stays on your PC</h2>
+    <p>
+      Your library, ratings, play counts, playlists and settings are stored only on your PC
+      (<a href={url('/docs/data-locations/')}>where exactly</a>). Lime does not upload them anywhere
+      and has no cloud service.
+    </p>
+
+    <h2>This website</h2>
+    <p>
+      This site uses no cookies, no analytics, no trackers and no third-party scripts or fonts. It is
+      hosted on GitHub Pages; GitHub may keep server logs (such as IP addresses) for security,
+      as described in GitHub's privacy statement. Downloads are served from GitHub Releases.
+    </p>
+
+    <h2>Questions</h2>
+    <p>If anything here is unclear or you think Lime sends something it shouldn't, please <a href={url('/docs/reporting-bugs/')}>report it</a>.</p>
+  </div>
+</Base>

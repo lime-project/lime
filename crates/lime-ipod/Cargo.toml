@@ -1,0 +1,25 @@
+[package]
+name = "lime-ipod"
+description = "Lime disk-mode iPod support: detection, device / shuffle / artwork database read+write, sync planning."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-tags = { path = "../lime-tags", optional = true }
+thiserror.workspace = true
+fastrand = "2"
+lime-safefs = { path = "../lime-safefs" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_Security", "Win32_System_IO", "Win32_Storage_IscsiDisc"] }
+
+[features]
+default = ["tags"]
+# `LibraryTrack::from_file` via lime-tags.
+tags = ["dep:lime-tags"]
+
+[dev-dependencies]
+tempfile = "3"

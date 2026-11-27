@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+import np from '../assets/screenshots/np.png';
+import flow from '../assets/screenshots/flow.png';
+import gatefold from '../assets/screenshots/gatefold.png';
+import grid from '../assets/screenshots/grid.png';
+import library from '../assets/screenshots/library.png';
+import rip from '../assets/screenshots/rip.png';
+import mini from '../assets/screenshots/mini.png';
+import smart from '../assets/screenshots/smart.png';
+import prefs from '../assets/screenshots/prefs.png';
+import { url } from '../lib/url';
+
+const shots = [
+  { src: np, id: 's-np', caption: 'Now Playing with the Skyline visualizer', alt: 'Now Playing: album cover and disc over a green spectrum visualizer, song list below' },
+  { src: flow, id: 's-flow', caption: '3D album flow above the song list', alt: 'A row of album covers in 3D perspective with the centred album facing the viewer' },
+  { src: gatefold, id: 's-gatefold', caption: 'Album grid with a gatefold open', alt: 'An album opened as a gatefold: tracklist with Play and Shuffle buttons beside a disc' },
+  { src: grid, id: 's-grid', caption: 'Album grid', alt: 'Rows of album covers with titles and artist names' },
+  { src: library, id: 's-library', caption: 'Songs view with the column browser', alt: 'Genre, artist and album columns above a list of songs; one song is playing' },
+  { src: rip, id: 's-rip', caption: 'Ripping a CD (simulated demo disc)', alt: 'Rip CD view with a spinning disc, an LCD readout and per-track progress bars' },
+  { src: mini, id: 's-mini', caption: 'Mini player', alt: 'Small player window with cover, LCD time, spectrum analyzer and transport buttons' },
+  { src: smart, id: 's-smart', caption: 'Smart playlist rules', alt: 'New Smart Playlist dialog with five rules and a limit' },
+  { src: prefs, id: 's-prefs', caption: 'Preferences', alt: 'Preferences dialog with crossfade, volume levelling, online lookups and watch folders' },
+];
+---
+<Base title="Screenshots"
+      description="Screenshots of Lime for Windows: Now Playing visualizer, 3D album flow, gatefold album view, CD ripping, mini player, smart playlists and preferences.">
+  <h1>Screenshots</h1>
+  <p>
+    Click a picture to see it full size. Lime is shown in its default <em>Midnight</em> skin.
+    The albums, artists and covers are invented for these screenshots, and the CD is Lime's
+    built-in demo disc.
+  </p>
+  <ul class="gallery">
+    {shots.map((s) => (
+      <li><Shot {...s} variant="thumb" sizes="(max-width: 600px) 50vw, 240px" /></li>
+    ))}
+  </ul>
+  <p>Read more about each part of Lime on the <a href={url('/features/')}>Features</a> page.</p>
+</Base>

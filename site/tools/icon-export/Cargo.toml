@@ -1,0 +1,11 @@
+[package]
+name = "lime-icon-export"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Renders the Lime app icon (crates/lime/src/icon.rs) to PNG/ICO files for the website."
+
+# Standalone: not part of the Lime workspace.
+[workspace]
+
+[dependencies]

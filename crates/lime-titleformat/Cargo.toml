@@ -1,0 +1,10 @@
+[package]
+name = "lime-titleformat"
+description = "Lime naming-template language (used for file organisation and display strings)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]

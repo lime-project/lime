@@ -1,0 +1,10 @@
+[package]
+name = "lime-search"
+description = "Lime search normalizer: forgiving folding of names (case, diacritics, A$AP, P!nk, AC/DC, &) shared by library search and Soulseek matching."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]

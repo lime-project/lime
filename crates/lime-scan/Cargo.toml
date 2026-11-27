@@ -1,0 +1,21 @@
+[package]
+name = "lime-scan"
+description = "Lime incremental library scanner (watched folders)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-db = { path = "../lime-db" }
+lime-tags = { path = "../lime-tags" }
+lime-art = { path = "../lime-art" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+walkdir = "2"
+rayon = "1"
+notify = "8"
+
+[dev-dependencies]
+lime-tags = { path = "../lime-tags", features = ["fixtures"] }
+tempfile = "3"

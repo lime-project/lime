@@ -1,0 +1,21 @@
+[package]
+name = "lime-slsk"
+description = "Lime's native Soulseek client: protocol codec, server/peer/distributed connections, search, browse, downloads, optional sharing, UPnP."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-search = { path = "../lime-search" }
+flate2 = "1"
+md-5 = "0.10"
+zeroize = "1"
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }

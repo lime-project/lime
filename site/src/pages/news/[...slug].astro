@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { url } from '../../lib/url';
+import { longDate } from '../../lib/dates';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('news', (e) => !e.data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<Base title={post.data.title} description={post.data.description} ogType="article" published={post.data.date}>
+  <article class="prose">
+    <h1>{post.data.title}</h1>
+    <p class="post-meta"><time datetime={post.data.date.toISOString()}>{longDate(post.data.date)}</time></p>
+    <Content />
+  </article>
+  <p class="pager"><a href={url('/news/')}>&laquo; All news</a></p>
+</Base>

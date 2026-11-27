@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+import { REPO_URL, NEW_ISSUE_URL } from '../config';
+
+const faqs: { id: string; q: string; a: string }[] = [
+  { id: 'free', q: 'Is Lime free?', a: `Yes. No ads, no account, no paid tier. Lime is free software under the GNU GPL v3, and the source code is on <a href="${REPO_URL}" rel="noopener">GitHub</a>.` },
+  { id: 'windows', q: 'Which Windows versions does it run on?', a: 'Windows 10 and 11, 64-bit. There is no 32-bit, ARM, macOS or Linux version.' },
+  { id: 'files', q: 'Will Lime change or move my music files?', a: 'Not unless you ask. Scanning only reads. Lime writes to a file when you edit its tags or artwork, and moves files only when you use Organize (which can be undone) or a watch folder set to "move".' },
+  { id: 'smartscreen', q: 'Why does Windows warn me about the installer?', a: `Alpha builds aren't code-signed yet. <a href="${url('/download/#verify')}">Check the SHA-256 checksum</a>, then click <strong>More info</strong> and <strong>Run anyway</strong>.` },
+  { id: 'portable', q: 'Can I use Lime without installing it?', a: `Yes: download the <a href="${url('/download/#dl-portable')}">portable zip</a>, unzip it anywhere and run <code>Lime.exe</code>. It still keeps its library and settings in your user profile, and it tells you about updates instead of installing them.` },
+  { id: 'switch', q: 'Can Lime replace the music player I use now?', a: `For managing and playing a music library, ripping CDs and filling a classic iPod, yes. You can <a href="${url('/docs/library-import/')}">import an XML library file</a> exported from your old player, with ratings, play counts and playlists, and your music files stay where they are. Lime doesn't sell music, play video or sync iPhones.` },
+  { id: 'ipod', q: 'Which iPods work?', a: `iPod classic and earlier click-wheel iPods, iPod nano 1st to 4th generation, iPod mini and iPod shuffle, in disk mode. Not iPhone or iPod touch. iPod sync is experimental: <a href="${url('/docs/ipod-sync/')}">back up your iPod</a> first.` },
+  { id: 'ripping', q: 'Are Lime\'s rips as good as a dedicated ripper\'s?', a: 'Lime uses the same techniques (secure re-reads, test &amp; copy, C2, cache defeat, read-offset correction) and verifies against AccurateRip and the CUETools database. A rip that matches those databases is bit-identical to other people\'s rips of the same CD.' },
+  { id: 'online', q: 'What does Lime send over the internet?', a: `By default only a daily update check, which sends nothing but your Lime version. Disc and library lookups are off until you turn them on. See <a href="${url('/privacy/')}">Privacy</a>.` },
+  { id: 'backup', q: 'Where is my library stored?', a: `In <code>%APPDATA%\\Lime</code>. Copy that folder to back up your library, playlists and settings. See <a href="${url('/docs/data-locations/')}">where Lime keeps its data</a>.` },
+  { id: 'bugs', q: 'Where do I report a bug?', a: `On <a href="${NEW_ISSUE_URL}" rel="noopener">GitHub</a>. The <a href="${url('/docs/reporting-bugs/')}">bug reporting guide</a> lists what to include.` },
+];
+---
+<Base title="FAQ"
+      description="Frequently asked questions about Lime: price, Windows versions, iPod support, ripping quality, privacy and more.">
+  <h1>Frequently asked questions</h1>
+  <ol class="faq-index" aria-label="Questions">
+    {faqs.map((f) => <li><a href={`#${f.id}`}>{f.q}</a></li>)}
+  </ol>
+  <dl class="faq">
+    {faqs.map((f) => (
+      <>
+        <dt id={f.id}>{f.q}</dt>
+        <dd><p set:html={f.a} /></dd>
+      </>
+    ))}
+  </dl>
+  <p class="faq-more">
+    Didn't find your answer? Try the <a href={url('/docs/')}>documentation</a> or
+    <a href={NEW_ISSUE_URL} rel="noopener">ask on GitHub</a>.
+  </p>
+</Base>

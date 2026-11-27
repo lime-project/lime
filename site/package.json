@@ -1,0 +1,30 @@
+{
+  "name": "lime-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "build:fast": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "icons": "node scripts/icons.mjs",
+    "shots": "node scripts/shots.mjs",
+    "release:import": "node scripts/release-import.mjs",
+    "og": "node scripts/og.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "playwright-core": "^1.65.1",
+    "typescript": "^6.0.3"
+  }
+}

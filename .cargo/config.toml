@@ -1,0 +1,11 @@
+# Build settings for every Lime binary (security audit F1/F11).
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+    # Static CRT: no VCRUNTIME140.dll import (nothing to plant next to the
+    # exe, and no VC++ redistributable needed).
+    "-C", "target-feature=+crt-static",
+]
+# Per-exe link hardening (/DEPENDENTLOADFLAG, /DELAYLOAD, /PDBALTPATH) lives in
+# each binary crate's build.rs. Release packaging (`lime-pack build`) adds
+# --remap-path-prefix for the cargo home and the workspace root, which are
+# machine-specific and so are not hard-coded here.

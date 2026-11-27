@@ -1,0 +1,18 @@
+[package]
+name = "lime-organize"
+description = "Lime library-folder organisation: target paths, move/copy plans, undo journal."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+lime-tags = { path = "../lime-tags" }
+lime-titleformat = { path = "../lime-titleformat" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+lime-tags = { path = "../lime-tags", features = ["fixtures"] }
+tempfile = "3"

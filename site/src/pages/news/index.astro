@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { url } from '../../lib/url';
+import { longDate } from '../../lib/dates';
+
+const posts = (await getCollection('news', (e) => !e.data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+---
+<Base title="News" description="Release notes and news for Lime, the music manager for Windows.">
+  <h1>News</h1>
+  <ul class="news-list">
+    {posts.map((p) => (
+      <li>
+        <h2><a href={url(`/news/${p.id}/`)}>{p.data.title}</a></h2>
+        <p class="post-meta"><time datetime={p.data.date.toISOString()}>{longDate(p.data.date)}</time></p>
+        <p>{p.data.description}</p>
+      </li>
+    ))}
+  </ul>
+</Base>

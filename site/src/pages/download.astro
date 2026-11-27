@@ -1,0 +1,100 @@
+---
+import Base from '../layouts/Base.astro';
+import Note from '../components/Note.astro';
+import release from '../data/release.json';
+import { RELEASES_URL, releaseAsset, releasePage } from '../config';
+import { url } from '../lib/url';
+import { longDate } from '../lib/dates';
+import { getCollection } from 'astro:content';
+
+const setup = release.files.find((f) => f.kind === 'setup')!;
+const portable = release.files.find((f) => f.kind === 'portable')!;
+const mb = (n: number | null) => (n ? `${(n / 1048576).toFixed(1)} MB` : 'TBA');
+const date = longDate(new Date(release.date + 'T12:00:00Z'));
+const notes = (await getCollection('news', (e) => !e.data.draft && e.data.version === release.version))[0];
+const hashOf = (f: typeof setup) => (release.published && f.sha256 ? f.sha256 : null);
+const files = [
+  { f: setup, title: 'Installer', rec: true,
+    text: 'Installs Lime for your Windows account only, no administrator rights needed. Adds a Start menu entry, updates itself and can be removed from Settings › Apps.' },
+  { f: portable, title: 'Portable zip', rec: false,
+    text: 'Unzip anywhere and run Lime.exe. Nothing is installed; your library and settings are still kept in your user profile. Tells you about updates but doesn\'t install them.' },
+];
+---
+<Base title="Download"
+      description={`Download Lime ${release.version} for Windows 10 and 11: installer or portable zip, with SHA-256 checksums.`}>
+  <h1>Download Lime</h1>
+  <p>
+    Version <strong>{release.version}</strong>, released {date}. Free, for Windows 10 and 11 (64-bit).
+    {notes && <><a href={url(`/news/${notes.id}/`)}>Release notes</a>.</>}
+  </p>
+
+  <Note kind="warn" title="This is an alpha">
+    <p>
+      Expect bugs, and expect things to change between builds. iPod sync is experimental.
+      Lime doesn't change your music files unless you ask it to (tag editing, Organize), and the
+      installer backs up your library database before every upgrade.
+    </p>
+  </Note>
+
+  <h2 id="files">Files</h2>
+  <table class="dl-table">
+    <thead>
+      <tr><th scope="col">Package</th><th scope="col">Description</th><th scope="col">Size</th><th scope="col">Download</th></tr>
+    </thead>
+    <tbody>
+      {files.map(({ f, title, rec, text }) => (
+        <tr id={`dl-${f.kind}`}>
+          <th scope="row">
+            {title}
+            {rec && <span class="rec">Recommended</span>}
+          </th>
+          <td>{text}<br /><code class="fname">{f.name}</code></td>
+          <td class="nowrap size">{mb(f.size)}</td>
+          <td><a class="btn" href={releaseAsset(release.version, f.name)}>Download<span class="visually-hidden"> {title.toLowerCase()}</span></a></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p>All files, including <code>SHA256SUMS.txt</code>, are on the <a href={releasePage(release.version)} rel="noopener">GitHub release page</a>; older versions on the <a href={RELEASES_URL} rel="noopener">releases page</a>.</p>
+
+  <h2 id="requirements">System requirements</h2>
+  <table class="req">
+    <tbody>
+      <tr><th scope="row">Windows</th><td>Windows 10 or 11, 64-bit (x64)</td></tr>
+      <tr><th scope="row">Graphics</th><td>Direct3D 11 (falls back to software rendering)</td></tr>
+      <tr><th scope="row">Disk</th><td>About 50 MB, plus room for the library database and caches</td></tr>
+      <tr><th scope="row">CD ripping</th><td>Any CD or DVD drive</td></tr>
+      <tr><th scope="row">iPod sync</th><td>iPod classic, nano (1st-4th gen.), mini or shuffle in disk mode</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="verify">Check your download</h2>
+  <p>Compare the file's SHA-256 checksum with the value below. In PowerShell:</p>
+  <pre><code>Get-FileHash .\Downloads\{setup.name} -Algorithm SHA256</code></pre>
+  <dl class="hashes">
+    {files.map(({ f }) => (
+      <>
+        <dt id={`sha-${f.kind}`}>{f.name}</dt>
+        <dd>
+          {hashOf(f)
+            ? <code class="hash">{hashOf(f)}</code>
+            : <code class="hash placeholder">Published with the release on {date}</code>}
+        </dd>
+      </>
+    ))}
+  </dl>
+  <p>The <em>Hash</em> value must match (case doesn't matter). If it doesn't, delete the file and download it again.</p>
+
+  <h2 id="smartscreen">“Windows protected your PC”</h2>
+  <p>
+    Alpha builds aren't code-signed yet, so Microsoft Defender SmartScreen may warn you the
+    first time you run the installer. If the checksum matches, click <strong>More info</strong>,
+    then <strong>Run anyway</strong>.
+  </p>
+  <p>
+    Updates installed from inside Lime don't depend on this: Lime only accepts an update signed
+    with the project's key and checks the downloaded file's SHA-256 before running it.
+  </p>
+
+  <p>Next: <a href={url('/docs/install/')}>installing, updating and uninstalling</a>.</p>
+</Base>

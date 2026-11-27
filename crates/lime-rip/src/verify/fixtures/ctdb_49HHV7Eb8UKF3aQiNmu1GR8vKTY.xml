@@ -1,0 +1,14 @@
+<ctdb xmlns="http://db.cuetools.net/ns/mmd-1.0#" xmlns:ext="http://db.cuetools.net/ns/ext-1.0#">
+ <entry confidence="1" crc32="b5c5fa8d" hasparity="http://p.cuetools.net/2939607" id="2939607" npar="8" stride="5880" syndrome="nfsnd6O58mHhWGIV4e34Hw==" toc="0:15213:32164:46442:63264:80339:95312" trackcrcs="3298fe20 3dc1e331 1b4e5c2f c53aed1d 42680a2c f3d1d397" />
+ <metadata album="Ettella Diamant" artist="Ettella Diamant" barcode="8586010200415" disccount="1" discname="" discnumber="1" id="d3dc4be9-9749-4959-99e5-133d0cb467fe" infourl="https://www.amazon.de/gp/product/B002H5W3P6" source="musicbrainz" year="2004">
+  <track name="Rysperdal Gstp" />
+  <track name="Nicotine" />
+  <track name="Genius" />
+  <track name="Twilight" />
+  <track name="Dunkelheit" />
+  <track name="Smog" />
+  <label catno="DR E006" name="Deadred Records" />
+  <release country="SK" date="2004" />
+  <coverart primary="1" uri="http://coverartarchive.org/release/d3dc4be9-9749-4959-99e5-133d0cb467fe/42371008619.jpg" uri150="http://coverartarchive.org/release/d3dc4be9-9749-4959-99e5-133d0cb467fe/42371008619-250.jpg" />
+ </metadata>
+</ctdb>

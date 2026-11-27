@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import { render } from 'astro:content';
+import { docsSorted, docsNav } from '../../lib/docs';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const docs = await docsSorted();
+  return docs.map((doc, i) => ({
+    params: { slug: doc.id },
+    props: { doc, prev: docs[i - 1], next: docs[i + 1] },
+  }));
+}
+const { doc, prev, next } = Astro.props;
+const { Content } = await render(doc);
+const sideNav = await docsNav();
+---
+<Base title={doc.data.title} description={doc.data.description} sideNav={sideNav}>
+  <article class="prose">
+    <h1>{doc.data.title}</h1>
+    <Content />
+  </article>
+  <nav class="pager" aria-label="Previous and next page">
+    {prev ? <a href={url(`/docs/${prev.id}/`)}>&laquo; {prev.data.title}</a> : <span />}
+    {next ? <a href={url(`/docs/${next.id}/`)}>{next.data.title} &raquo;</a> : <span />}
+  </nav>
+</Base>

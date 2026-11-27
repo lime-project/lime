@@ -1,0 +1,4 @@
+# Lime release signing key(s): one base64 Ed25519 public key per line.
+# Generated with `lime-pack keygen`; the private key stays with the release manager.
+# key id: dbfd7bddbdf20ba1
+xo8KYL+yeDtNfQsYCCoBjdTYi+yjFJLy0iEfK3nd+cw=

@@ -1,0 +1,10 @@
+/target
+/target-*
+/dist
+*.key
+
+# Local scratch and build output
+/site/node_modules/
+/site/dist/
+/site/.astro/
+*.log

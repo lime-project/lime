@@ -1,0 +1,20 @@
+[package]
+name = "lime-sync"
+description = "Lime generic folder / USB / phone-as-drive sync: templated mirror, manifest, M3U8 playlists."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lime-safefs = { path = "../lime-safefs" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }
+
+[dev-dependencies]
+tempfile = "3"

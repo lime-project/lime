@@ -1,0 +1,184 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Shot from '../components/Shot.astro';
+import Box from '../components/Box.astro';
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/lime-512.png';
+import np from '../assets/screenshots/np.png';
+import rip from '../assets/screenshots/rip.png';
+import gatefold from '../assets/screenshots/gatefold.png';
+import flow from '../assets/screenshots/flow.png';
+import library from '../assets/screenshots/library.png';
+import mini from '../assets/screenshots/mini.png';
+import grid from '../assets/screenshots/grid.png';
+import smart from '../assets/screenshots/smart.png';
+import release from '../data/release.json';
+import { getCollection } from 'astro:content';
+import { SITE } from '../config';
+import { url } from '../lib/url';
+import { longDate } from '../lib/dates';
+
+const news = (await getCollection('news', (e) => !e.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const latest = news[0];
+const released = longDate(new Date(release.date + 'T12:00:00Z'));
+const setup = release.files.find((f) => f.kind === 'setup')!;
+const size = setup.size ? `${(setup.size / 1048576).toFixed(1)} MB` : null;
+
+// Screenshots not already shown on this page, as a teaser for the gallery.
+const thumbs = [
+  { src: library, id: 's-library', alt: 'Songs view with the column browser' },
+  { src: grid, id: 's-grid', alt: 'Album grid' },
+  { src: mini, id: 's-mini', alt: 'Mini player' },
+  { src: smart, id: 's-smart', alt: 'Smart playlist rules' },
+];
+
+type IconName = Parameters<typeof Icon>[0]['name'];
+const features: { icon: IconName; title: string; text: string; href: string }[] = [
+  { icon: 'lossless', title: 'A lossless library', text: 'FLAC first, with ratings, play counts, smart playlists and tag editing. Fast with large collections.', href: '/features/#library' },
+  { icon: 'disc', title: 'Secure CD ripping', text: 'Re-reads until the data is right, then verifies against AccurateRip and the CUETools database.', href: '/features/#ripping' },
+  { icon: 'player', title: 'iPod sync that fits', text: 'Picks what fits on your iPod and converts lossless to AAC or Apple Lossless as needed. Experimental.', href: '/features/#ipod' },
+  { icon: 'flow', title: '3D album flow and gatefold view', text: 'Flip through your covers, or open an album like a record sleeve.', href: '/features/#albums' },
+  { icon: 'visualizer', title: 'Now Playing and mini player', text: 'A full-window visualizer, or a small always-on-top player with an LCD display.', href: '/features/#now-playing' },
+  { icon: 'missing', title: 'Missing tracks and watch folders', text: 'Find incomplete albums, and import new downloads automatically.', href: '/features/#complete' },
+  { icon: 'network', title: 'Soulseek integration', text: 'Search and download from the Soulseek network inside Lime. Every file is checked before it reaches your library.', href: '/features/#soulseek' },
+];
+---
+<Base title={SITE.name}>
+  <h1 class="home-h1">A free music manager for Windows</h1>
+  <p class="lead">
+    Lime rips your CDs properly, keeps your library lossless, and puts the best of it on
+    your iPod. No account, no ads, no telemetry.
+  </p>
+
+  <div class="welcome-actions">
+    <a class="get-btn" href={url('/download/')}>
+      <Image src={logo} alt="" width={36} height={36} widths={[36, 72]} sizes="36px" loading="eager" />
+      <span>Download Lime<small>{release.version} · Windows 10/11, 64-bit · free</small></span>
+    </a>
+    <p>
+      <span class="badge-alpha">Alpha</span> Expect rough edges.<br />
+      <a href="#requirements">System requirements</a>
+    </p>
+    {latest && (
+      <p class="latest">
+        <strong>Latest news:</strong>
+        <time datetime={latest.data.date.toISOString()}>{longDate(latest.data.date)}</time> &ndash;
+        <a href={url(`/news/${latest.id}/`)}>{latest.data.title}</a>
+      </p>
+    )}
+  </div>
+
+  <Shot src={np} id="home-np" eager sizes="(max-width: 600px) 100vw, 560px"
+        alt="Lime's Now Playing view: album cover and spinning disc over a green spectrum visualizer, song list below"
+        caption="Now Playing. Albums and covers in all screenshots are made up." />
+
+  <h2>What Lime does</h2>
+  <ul class="why">
+    {features.map((f) => (
+      <li>
+        <Icon name={f.icon} size={32} />
+        <div>
+          <a href={url(f.href)}><strong>{f.title}</strong></a><br />
+          {f.text}
+        </div>
+      </li>
+    ))}
+  </ul>
+  <p><a href={url('/features/')}>All features&nbsp;&raquo;</a></p>
+
+  <section class="spot" aria-labelledby="h-rip">
+    <h2 id="h-rip">Rip it once, rip it right</h2>
+    <Shot src={rip} id="home-rip" variant="float"
+          alt="The Rip CD view ripping a demo disc: spinning disc, LCD progress readout and a track list with ISRC and pre-emphasis badges"
+          caption="Ripping Lime's simulated demo disc" />
+    <p>
+      Lime's ripper reads every sector twice and compares, re-reads whatever doesn't match,
+      and checks the result against AccurateRip and the CUETools database. You get FLAC files
+      with a cue sheet and a log you can trust, plus optional Apple Lossless or AAC copies.
+    </p>
+    <p><a href={url('/docs/ripping/')}>How to rip a CD&nbsp;&raquo;</a></p>
+  </section>
+
+  <section class="spot" aria-labelledby="h-shop">
+    <h2 id="h-shop">Browse like a record shop</h2>
+    <Shot src={gatefold} id="home-gatefold" variant="float"
+          alt="Album grid with one album opened as a gatefold: tracklist on the left, a disc printed with the cover on the right"
+          caption="Album grid with a gatefold open" />
+    <p>
+      Switch to the album grid and click any cover: it unfolds like a gatefold sleeve, with the
+      tracklist and ratings on one side and the disc on the other, spinning while the album plays.
+    </p>
+    <p>
+      Watch folders pick up new music by themselves, and <strong>Find Missing Tracks</strong>
+      tells you which albums are incomplete.
+    </p>
+    <p><a href={url('/docs/library/')}>Finding your way around&nbsp;&raquo;</a></p>
+  </section>
+
+  <section class="spot" aria-labelledby="h-covers">
+    <h2 id="h-covers">Your covers, front and centre</h2>
+    <Shot src={flow} id="home-flow" variant="float"
+          alt="3D album flow: a row of album covers tilted in perspective with the centred album facing the viewer, song list below"
+          caption="3D album flow" />
+    <p>
+      The 3D album flow sits above your song list and follows what you select. Drag, scroll or
+      use the arrow keys to flip through; <kbd>Enter</kbd> plays the centred album.
+    </p>
+    <p>
+      Press <kbd>N</kbd> to switch to Now Playing and <kbd>V</kbd> to change the visualizer.
+    </p>
+    <p><a href={url('/screenshots/')}>More screenshots&nbsp;&raquo;</a></p>
+  </section>
+
+  <h2 id="requirements">System requirements</h2>
+  <table class="req">
+    <tbody>
+      <tr><th scope="row">Windows</th><td>Windows 10 or 11, 64-bit (x64)</td></tr>
+      <tr><th scope="row">Graphics</th><td>Direct3D 11 (falls back to software rendering)</td></tr>
+      <tr><th scope="row">Disk</th><td>About 50 MB, plus room for the library database</td></tr>
+      <tr><th scope="row">iPod sync</th><td>Click-wheel iPods, nano (1st-4th gen.), mini, shuffle</td></tr>
+    </tbody>
+  </table>
+  <p><a href={url('/download/#requirements')}>Full requirements on the Download page&nbsp;&raquo;</a></p>
+
+  <Fragment slot="right">
+    <Box title="Lime at a glance" tag="h2">
+      <dl class="facts">
+        <dt>Version</dt><dd>{release.version}</dd>
+        <dt>Released</dt><dd>{released}</dd>
+        {size && <><dt>Size</dt><dd>{size}</dd></>}
+        <dt>Needs</dt><dd>Windows 10/11, 64-bit</dd>
+        <dt>Price</dt><dd>Free, no ads</dd>
+      </dl>
+      <ul class="arrows">
+        <li><a href={url('/download/#files')}>Installer or portable zip</a></li>
+        <li><a href={url('/download/#verify')}>SHA-256 checksums</a></li>
+        <li><a href={url('/docs/install/')}>Installing and updating</a></li>
+      </ul>
+    </Box>
+    <Box title="Screenshots" tag="h2">
+      <ul class="thumbs-mini">
+        {thumbs.map((t) => (
+          <li>
+            <a href={url(`/screenshots/#${t.id}`)}>
+              <Image src={t.src} alt={t.alt} width={160} widths={[160, 320]} sizes="80px" loading="lazy" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="more"><a href={url('/screenshots/')}>All screenshots</a></p>
+    </Box>
+    <Box title="Help" tag="h2">
+      <ul class="arrows">
+        <li><a href={url('/docs/')}>Getting started</a></li>
+        <li><a href={url('/docs/ripping/')}>Ripping a CD</a></li>
+        <li><a href={url('/docs/ipod-sync/')}>iPod sync</a></li>
+        <li><a href={url('/docs/shortcuts/')}>Keyboard shortcuts</a></li>
+        <li><a href={url('/faq/')}>FAQ</a></li>
+        <li><a href={url('/news/')}>All news</a></li>
+      </ul>
+    </Box>
+  </Fragment>
+</Base>

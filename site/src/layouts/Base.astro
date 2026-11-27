@@ -1,0 +1,149 @@
+---
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import Box from '../components/Box.astro';
+import Badge88 from '../components/Badge88.astro';
+import logo from '../assets/brand/lime-512.png';
+import { SITE, REPO_URL, NEW_ISSUE_URL } from '../config';
+import { url } from '../lib/url';
+
+interface NavLink { href: string; label: string }
+interface Props {
+  title: string;
+  description?: string;
+  /** Left column with a table of contents (docs pages only). */
+  sideNav?: { title: string; links: NavLink[] };
+  ogType?: 'website' | 'article';
+  published?: Date;
+  noindex?: boolean;
+}
+
+const { title, description = SITE.description, sideNav, ogType = 'website', published, noindex = false } = Astro.props;
+
+const fullTitle = title === SITE.name ? `${SITE.name} · ${SITE.tagline}` : `${title} · ${SITE.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(url('/og.png'), Astro.site);
+const path = Astro.url.pathname;
+
+const tabs: NavLink[] = [
+  { href: '/', label: 'Home' },
+  { href: '/features/', label: 'Features' },
+  { href: '/screenshots/', label: 'Screenshots' },
+  { href: '/download/', label: 'Download' },
+  { href: '/docs/', label: 'Docs' },
+  { href: '/faq/', label: 'FAQ' },
+  { href: '/news/', label: 'News' },
+];
+const hasRight = Astro.slots.has('right');
+const norm = (p: string) => p.replace(/\/?$/, '/');
+const current = (href: string) => {
+  const p = norm(path), h = norm(url(href));
+  if (p === h) return 'page';
+  return href !== '/' && p.startsWith(h) ? 'true' : undefined;
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#2c6b10" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href={url('/favicon.ico')} sizes="16x16 32x32 48x48" />
+    <link rel="icon" href={url('/icons/lime-192.png')} type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+    <link rel="manifest" href={url('/site.webmanifest')} />
+    <link rel="sitemap" href={url('/sitemap-index.xml')} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Lime logo, a lime slice that is also a CD, beside the words Lime for Windows" />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <header class="masthead">
+        <div class="banner">
+          <a class="brand" href={url('/')}>
+            <Image src={logo} alt="" width={64} height={64} widths={[64, 128]} sizes="64px" loading="eager" />
+            <span class="brand-text">
+              <span class="brand-name">Lime</span>
+              <span class="brand-slogan">{SITE.tagline}</span>
+            </span>
+            <span class="visually-hidden"> (home)</span>
+          </a>
+        </div>
+        <nav class="tabs" aria-label="Main">
+          <ul>
+            {tabs.map((t) => (
+              <li><a href={url(t.href)} aria-current={current(t.href)}>{t.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+
+      <div class:list={['cols', { 'has-side': sideNav, 'has-right': hasRight && !sideNav }]}>
+        <main id="main" class="content" tabindex="-1">
+          <slot />
+        </main>
+        {sideNav && (
+          <aside class="leftcol">
+            <Box title={sideNav.title} as="nav" tag="div" label={sideNav.title}>
+              <ul class="arrows">
+                {sideNav.links.map((l) => (
+                  <li><a href={l.href} aria-current={norm(l.href) === norm(path) ? 'page' : undefined}>{l.label}</a></li>
+                ))}
+              </ul>
+            </Box>
+          </aside>
+        )}
+        {hasRight && !sideNav && (
+          <aside class="rightcol" aria-label="Release, screenshots and help">
+            <slot name="right" />
+          </aside>
+        )}
+      </div>
+
+      <footer class="foot">
+        <p class="foot-badge"><Badge88 href={REPO_URL} label="Made with Rust: view Lime's source code" /></p>
+        <p class="foot-links">
+          <a href={url('/download/')}>Download</a> |
+          <a href={url('/privacy/')}>Privacy</a> |
+          <a href={url('/legal/')}>Legal</a> |
+          <a href={REPO_URL} rel="noopener">Source code</a> |
+          <a href={NEW_ISSUE_URL} rel="noopener">Report a bug</a>
+        </p>
+        <p>
+          &copy; {new Date().getUTCFullYear()} {SITE.publisher}.
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      // Progressive enhancement for the CSS-only lightbox: Esc closes it and
+      // focus moves to its close link when it opens.
+      const open = () => document.querySelector<HTMLElement>('.lightbox:target');
+      document.addEventListener('keydown', (e) => {
+        const lb = open();
+        if (e.key === 'Escape' && lb) {
+          lb.querySelector<HTMLAnchorElement>('.as-link')?.click();
+        }
+      });
+      window.addEventListener('hashchange', () => {
+        const lb = open();
+        if (lb) lb.querySelector<HTMLElement>('.as-link')?.focus({ preventScroll: true });
+      });
+    </script>
+  </body>
+</html>

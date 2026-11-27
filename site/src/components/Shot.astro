@@ -1,0 +1,51 @@
+---
+/**
+ * A bordered screenshot that opens full size. Works without JavaScript
+ * (CSS :target); a few lines in Base.astro add Esc support.
+ */
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  id: string;
+  caption?: string;
+  eager?: boolean;
+  /** Override the responsive `sizes` hint. */
+  sizes?: string;
+  /** full: column width; float: thumbnail floated right; thumb: cell in a .pair row or .gallery. */
+  variant?: 'full' | 'float' | 'thumb';
+}
+const { src, alt, id, caption, eager = false, variant = 'full' } = Astro.props;
+const sizes = Astro.props.sizes ?? (variant === 'full' ? '(max-width: 600px) 100vw, 760px' : variant === 'thumb' ? '(max-width: 600px) 50vw, 370px' : '(max-width: 600px) 100vw, 260px');
+const lb = `lb-${id}`;
+const fit = [260, 520, 760, 1040].filter((w) => w <= src.width);
+const widths = fit.length ? fit : [src.width];
+---
+<figure id={id} class:list={['shot', `shot-${variant}`]}>
+  <a class="shot-link" href={`#${lb}`}>
+    <Picture
+      src={src}
+      alt={alt}
+      formats={['avif', 'webp']}
+      widths={widths}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+    />
+    <span class="visually-hidden"> (enlarge)</span>
+  </a>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<div class="lightbox" id={lb} role="dialog" aria-modal="true" aria-label={alt}>
+  <div class="lb-box">
+    <div class="lb-title">
+      <span>{caption ?? alt}</span>
+      <a class="as-link" href={`#${id}`}>Close <span aria-hidden="true">[x]</span><span class="visually-hidden"> picture</span></a>
+    </div>
+    <div class="lb-img">
+      <Picture src={src} alt={alt} formats={['avif', 'webp']} widths={[src.width]} loading="lazy" />
+    </div>
+  </div>
+</div>

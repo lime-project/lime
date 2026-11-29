@@ -129,6 +129,16 @@ pub fn reveal_in_explorer(path: std::path::PathBuf) {
     });
 }
 
+/// Open a file with its default app, or a folder in Explorer. `.nfo` goes
+/// to Notepad: Windows maps it to System Information, which cannot read a
+/// rip's text file.
+pub fn open_in_shell(p: &std::path::Path) {
+    let nfo = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("nfo"));
+    let (file, params) = if nfo && p.is_file() { (w("notepad.exe"), w(&format!("\"{}\"", p.display()))) } else { (w(&p.to_string_lossy()), vec![0u16]) };
+    let op = w("open");
+    unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(ui(|u| u.main), op.as_ptr(), file.as_ptr(), params.as_ptr(), null(), SW_SHOWNORMAL) };
+}
+
 /// Move the selected rows of a manual playlist up (-1) or down (+1).
 pub fn move_selection(delta: i32) {
     let Some(pl) = manual_source() else { return };

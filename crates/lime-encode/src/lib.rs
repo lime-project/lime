@@ -35,21 +35,40 @@ pub const ENCODER_VERSION: u32 = 2;
 /// more; [`aac_bitrates`] reports what this machine supports.
 pub const AAC_BITRATES: [u32; 4] = [96, 128, 160, 192];
 
-/// AAC bitrates (kbps) the installed encoder accepts, probed once per
-/// process (e.g. Windows 11 adds 256 and 320). Empty without Windows.
+/// Highest AAC bitrate Lime encodes at (kbps). Some Windows builds accept
+/// 256 and 320 too, but Microsoft documents only up to 192, so Lime offers
+/// the documented range everywhere.
+pub const AAC_MAX_KBPS: u32 = 192;
+
+/// AAC bitrates (kbps) Lime encodes at on this machine: the ones the
+/// installed encoder accepts (probed once per process) that are in
+/// [`AAC_BITRATES`]. Empty without Windows.
 pub fn aac_bitrates() -> &'static [u32] {
     static RATES: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
     RATES.get_or_init(|| {
         #[cfg(windows)]
         {
             // Probe on a fresh thread: COM apartment state stays untouched.
-            std::thread::spawn(aac::probe_bitrates).join().ok().and_then(|r| r.ok()).filter(|v| !v.is_empty()).unwrap_or_else(|| AAC_BITRATES.to_vec())
+            let probed = std::thread::spawn(aac::probe_bitrates).join().ok().and_then(|r| r.ok()).unwrap_or_default();
+            supported_aac(&probed)
         }
         #[cfg(not(windows))]
         {
             Vec::new()
         }
     })
+}
+
+/// The tier bitrates out of the encoder's accepted ones (`probed`); the
+/// documented four when probing found none of them.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn supported_aac(probed: &[u32]) -> Vec<u32> {
+    let v: Vec<u32> = AAC_BITRATES.iter().copied().filter(|k| probed.contains(k) && *k <= AAC_MAX_KBPS).collect();
+    if v.is_empty() {
+        AAC_BITRATES.to_vec()
+    } else {
+        v
+    }
 }
 
 /// Output profile.
@@ -394,7 +413,7 @@ fn encode(src: &Path, dst: &Path, profile: Profile, opts: &EncodeOptions, progre
     }
 
     // Flush the codec and describe the track.
-    let mut gapless = None;
+    let mut gapless: Option<Gapless> = None;
     let track = match &mut codec {
         Codec::Alac { enc, buf, pkt } => {
             if !buf.is_empty() {

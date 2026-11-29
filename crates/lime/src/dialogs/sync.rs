@@ -265,7 +265,14 @@ fn start_load(target: Target) {
 
 fn tier_index(list: &[Tier], t: Option<&str>) -> Option<usize> {
     let t = fit::tier_from_id(t?)?;
-    list.iter().position(|x| *x == t)
+    list.iter().position(|x| *x == t).or_else(|| {
+        // An AAC limit saved by alpha.1 at a bitrate no longer offered
+        // (256 / 320): show the highest offered AAC tier below it, which is
+        // what the planner uses (`SyncSettings::config_with_aac`).
+        t.aac_kbps()?;
+        let best = list.iter().copied().filter(|a| a.aac_kbps().is_some() && *a < t).max()?;
+        list.iter().position(|x| *x == best)
+    })
 }
 
 /// Put loaded data into the controls.
@@ -714,14 +721,16 @@ fn restore_db() {
 }
 
 fn on_sync_done(r: Result<FitReport, String>) {
-    let target = with(|s| {
+    let (target, owner) = with(|s| {
         s.syncing = false;
         s.cancel = None;
         enable(s.stop_btn, false);
         unsafe { SendMessageW(s.progress, WM_USER + 2, 1000, 0) };
         set_text(s.status, "");
-        s.target.clone()
-    });
+        (s.target.clone(), s.hwnd)
+    })
+    .unzip();
+    let owner = owner.filter(|h| unsafe { IsWindow(*h) } != 0).unwrap_or_else(|| ui(|u| u.main));
     match r {
         Ok(rep) => {
             let mut m = if rep.wrote_db { format!("Sync finished.\n\n{}", rep.summary()) } else { "The device is already up to date.".to_string() };
@@ -731,9 +740,9 @@ fn on_sync_done(r: Result<FitReport, String>) {
             if !rep.warnings.is_empty() {
                 m.push_str(&format!("\n\nWarnings:\n{}", rep.warnings.iter().take(8).cloned().collect::<Vec<_>>().join("\n")));
             }
-            crate::win::info(&m);
+            crate::win::message_box_for(owner, &m, false);
         }
-        Err(e) => crate::win::message_box(&e),
+        Err(e) => crate::win::message_box_for(owner, &e, true),
     }
     crate::tools::refresh_all();
     // Show the device as it is now.

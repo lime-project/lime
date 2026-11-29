@@ -296,6 +296,15 @@ pub fn info(text: &str) {
     unsafe { MessageBoxW(owner, t.as_ptr(), c.as_ptr(), MB_OK | MB_ICONINFORMATION) };
 }
 
+/// A message box owned by `owner` (a dialog), so it is modal to that
+/// dialog and closing it does not re-enable the main window under it.
+pub fn message_box_for(owner: HWND, text: &str, error: bool) {
+    let t = w(text);
+    let c = w("Lime");
+    let icon = if error { MB_ICONERROR } else { MB_ICONINFORMATION };
+    unsafe { MessageBoxW(owner, t.as_ptr(), c.as_ptr(), MB_OK | icon) };
+}
+
 pub fn ui_ready() -> bool {
     UI.with(|u| u.get().is_some())
 }
@@ -1477,6 +1486,7 @@ unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             for i in 0..4 {
                 windows_sys::Win32::UI::Input::KeyboardAndMouse::UnregisterHotKey(hwnd, HOTKEY0 + i);
             }
+            crate::gpu::shutdown(); // no Direct3D device is made from here on
             crate::smtc::shutdown(); // smtc: remove the media session
             crate::taskbar::shutdown(); // smtc:
             crate::artpanel::shutdown();

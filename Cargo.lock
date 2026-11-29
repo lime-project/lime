@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "lime"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "embed-manifest",
  "image",
@@ -1063,7 +1063,7 @@ dependencies = [
 
 [[package]]
 name = "lime-art"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "fast_image_resize",
  "image",
@@ -1074,7 +1074,7 @@ dependencies = [
 
 [[package]]
 name = "lime-audio"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "cpal",
  "ebur128",
@@ -1087,7 +1087,7 @@ dependencies = [
 
 [[package]]
 name = "lime-db"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "lime-search",
  "lime-smart",
@@ -1098,7 +1098,7 @@ dependencies = [
 
 [[package]]
 name = "lime-encode"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "ebur128",
  "flacenc",
@@ -1113,14 +1113,14 @@ dependencies = [
 
 [[package]]
 name = "lime-fit"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "rusqlite",
 ]
 
 [[package]]
 name = "lime-ipod"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "fastrand",
  "lime-safefs",
@@ -1132,7 +1132,7 @@ dependencies = [
 
 [[package]]
 name = "lime-libxml"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "quick-xml",
  "serde",
@@ -1142,7 +1142,7 @@ dependencies = [
 
 [[package]]
 name = "lime-ops"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "flacenc",
  "flate2",
@@ -1173,7 +1173,7 @@ dependencies = [
 
 [[package]]
 name = "lime-organize"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "lime-tags",
  "lime-titleformat",
@@ -1184,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "lime-pack"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -1198,7 +1198,7 @@ dependencies = [
 
 [[package]]
 name = "lime-rip"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "base64",
  "claxon",
@@ -1220,7 +1220,7 @@ dependencies = [
 
 [[package]]
 name = "lime-safefs"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "tempfile",
  "windows-sys 0.59.0",
@@ -1228,7 +1228,7 @@ dependencies = [
 
 [[package]]
 name = "lime-scan"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "image",
  "lime-art",
@@ -1242,11 +1242,11 @@ dependencies = [
 
 [[package]]
 name = "lime-search"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 
 [[package]]
 name = "lime-setup"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "embed-manifest",
  "lime-update",
@@ -1260,7 +1260,7 @@ dependencies = [
 
 [[package]]
 name = "lime-slsk"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "flate2",
  "lime-search",
@@ -1273,7 +1273,7 @@ dependencies = [
 
 [[package]]
 name = "lime-smart"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "lime-search",
  "rusqlite",
@@ -1284,7 +1284,7 @@ dependencies = [
 
 [[package]]
 name = "lime-sync"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "lime-safefs",
  "serde",
@@ -1296,7 +1296,7 @@ dependencies = [
 
 [[package]]
 name = "lime-tags"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "lofty",
  "tempfile",
@@ -1305,11 +1305,11 @@ dependencies = [
 
 [[package]]
 name = "lime-titleformat"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 
 [[package]]
 name = "lime-update"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "base64",
  "ed25519-dalek",

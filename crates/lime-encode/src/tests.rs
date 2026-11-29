@@ -350,7 +350,16 @@ fn aac_bitrates_match_encoder() {
     let probed = probe_aac_bitrates().unwrap();
     println!("AAC bitrates accepted: {probed:?}");
     assert!(AAC_BITRATES.iter().all(|b| probed.contains(b)), "{probed:?}");
-    assert_eq!(aac_bitrates(), &probed[..]);
+    // Offered: the documented four, never 256 / 320 even when accepted.
+    assert_eq!(aac_bitrates(), &AAC_BITRATES[..]);
+}
+
+#[test]
+fn aac_bitrates_capped_at_192() {
+    assert_eq!(super::supported_aac(&[96, 128, 160, 192, 256, 320]), vec![96, 128, 160, 192]);
+    assert_eq!(super::supported_aac(&[64, 96, 128, 192]), vec![96, 128, 192]);
+    assert_eq!(super::supported_aac(&[]), AAC_BITRATES.to_vec());
+    assert!(super::supported_aac(&[256, 320]).iter().all(|&k| k <= AAC_MAX_KBPS));
 }
 
 #[cfg(windows)]

@@ -2151,7 +2151,7 @@ fn click(hit: Hit) {
             })
             .flatten();
             if let Some(p) = p {
-                crate::dialogs::sync::open_path(&p);
+                crate::actions::open_in_shell(&p);
             }
         }
         Hit::OpenLibrary => {

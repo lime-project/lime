@@ -85,6 +85,8 @@ pub fn ctl(parent: HWND, class: &str, text: &str, style: u32, x: i32, y: i32, cw
     let c = w(class);
     let t = w(text);
     let font = ui(|u| u.font);
+    // Plain listboxes in dark dialogs are painted from the skin.
+    let (style, dark_lb) = if class.eq_ignore_ascii_case("LISTBOX") { crate::dark::listbox_style(parent, style) } else { (style, false) };
     unsafe {
         let h = CreateWindowExW(
             if class == "EDIT" { WS_EX_CLIENTEDGE } else { 0 },
@@ -100,6 +102,9 @@ pub fn ctl(parent: HWND, class: &str, text: &str, style: u32, x: i32, y: i32, cw
             GetModuleHandleW(null()),
             null(),
         );
+        if dark_lb {
+            crate::dark::listbox_created(h);
+        }
         SendMessageW(h, WM_SETFONT, font as WPARAM, 1);
         h
     }

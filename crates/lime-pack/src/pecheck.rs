@@ -87,6 +87,7 @@ pub fn problems(exe: &[u8]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
     #[test]
     fn own_exe_parses() {
         // The test binary itself is a PE32+ image built with the same flags

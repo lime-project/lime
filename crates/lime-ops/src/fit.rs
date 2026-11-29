@@ -142,11 +142,23 @@ impl SyncSettings {
     /// Planner configuration: preset, quality limits, and only the AAC
     /// bitrates this machine's encoder supports.
     pub fn fit_config(&self) -> FitConfig {
-        let mut c = FitConfig::preset(self.preset()).with_aac_bitrates(lime_encode::aac_bitrates());
-        if let Some(t) = self.min_tier.as_deref().and_then(tier_from_id) {
+        Self::config_with_aac(self, lime_encode::aac_bitrates())
+    }
+
+    fn config_with_aac(&self, aac: &[u32]) -> FitConfig {
+        let mut c = FitConfig::preset(self.preset()).with_aac_bitrates(aac);
+        // A limit saved at a bitrate no longer offered (alpha.1 offered
+        // AAC 256 / 320) becomes the highest offered AAC tier.
+        let offered = |t: Tier| match t.aac_kbps() {
+            Some(_) if !c.aac_tiers.contains(&t) => c.aac_tiers.iter().copied().filter(|a| *a < t).max().or(Some(t)),
+            _ => Some(t),
+        };
+        let min = self.min_tier.as_deref().and_then(tier_from_id).and_then(offered);
+        let max = self.max_tier.as_deref().and_then(tier_from_id).and_then(offered);
+        if let Some(t) = min {
             c.global_min_tier = Some(t);
         }
-        if let Some(t) = self.max_tier.as_deref().and_then(tier_from_id) {
+        if let Some(t) = max {
             c.global_max_tier = Some(t);
         }
         c
@@ -880,6 +892,20 @@ mod tests {
         }
         assert_eq!(aac_tier_for_bitrate(250), Some(Tier::Aac256));
         assert_eq!(aac_tier_for_bitrate(1000), None);
+    }
+
+    #[test]
+    fn aac_tiers_stop_at_192() {
+        // What this machine's encoder offers: never above 192.
+        assert!(lime_encode::aac_bitrates().iter().all(|&k| k <= 192), "{:?}", lime_encode::aac_bitrates());
+        let s = SyncSettings { min_tier: Some("aac320".into()), max_tier: Some("aac256".into()), ..Default::default() };
+        let c = s.config_with_aac(&[96, 128, 160, 192]);
+        assert_eq!(c.aac_tiers, vec![Tier::Aac96, Tier::Aac128, Tier::Aac160, Tier::Aac192]);
+        assert_eq!(c.global_min_tier, Some(Tier::Aac192));
+        assert_eq!(c.global_max_tier, Some(Tier::Aac192));
+        let c = SyncSettings::default().fit_config();
+        assert!(!c.aac_tiers.contains(&Tier::Aac256) && !c.aac_tiers.contains(&Tier::Aac320));
+        assert!(!lime_fit::FitConfig::default().aac_tiers.iter().any(|t| t.aac_kbps().unwrap_or(0) > 192));
     }
 
     #[test]

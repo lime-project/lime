@@ -4,6 +4,8 @@
 
 # Lime
 
+[![CI](https://github.com/lime-project/lime/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lime-project/lime/actions/workflows/ci.yml)
+
 Lime is a free music manager for Windows: rip CDs you can trust, keep your library lossless, and
 put the best of it on your iPod.
 

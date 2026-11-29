@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2021"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 license = "GPL-3.0-only"
 # Project addresses: the ONE place to set them before a release (see
 # RELEASING.md). `repository` is the contact URL in the User-Agent of online

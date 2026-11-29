@@ -21,12 +21,16 @@
 //! `--allow-dev-key` is given (local test builds only). See RELEASING.md.
 //!
 //! Private keys are written create-new with an owner-only DACL and, unless
-//! `--plaintext`, DPAPI-encrypted for the current Windows user.
+//! `--plaintext`, DPAPI-encrypted for the current Windows user. On macOS and
+//! Linux (releasing from a Mac, see RELEASING-FROM-MAC.md) only plaintext key
+//! files exist: they are created with mode 0600, and `sign`, `verify`,
+//! `pubkey` and `export-key` work; `build` and `e2e` need Windows.
 #![deny(unsafe_code)]
 
 mod e2e;
 mod http;
 mod pecheck;
+#[cfg(windows)]
 mod winsec;
 
 use ed25519_dalek::SigningKey;
@@ -100,7 +104,15 @@ fn main() {
 
 fn run() -> Res {
     let a = Args::parse()?;
-    match a.pos.first().map(String::as_str).unwrap_or("build") {
+    let cmd = a.pos.first().map(String::as_str).unwrap_or("build");
+    if !cfg!(windows) && matches!(cmd, "build" | "e2e") {
+        return Err(format!(
+            "`{cmd}` builds and runs the Windows binaries, so it needs Windows. From macOS or Linux, build with the \
+\"Release (Windows build)\" GitHub Actions workflow and sign here with `sign` / `verify` (see RELEASING-FROM-MAC.md)."
+        )
+        .into());
+    }
+    match cmd {
         "build" => build(&a).map(|_| ()),
         "keygen" => keygen(&a),
         "pubkey" => {
@@ -120,7 +132,7 @@ fn run() -> Res {
 // ---------------------------------------------------------------- keys ---
 
 fn default_key_path() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     home.join(".lime-signing").join("lime_ed25519.key")
 }
 
@@ -151,7 +163,10 @@ fn resolve(p: &Path) -> Res<PathBuf> {
 
 /// Is `p` inside the folder `dir` once both are fully resolved?
 fn inside(p: &Path, dir: &Path) -> Res<bool> {
-    let n = |p: PathBuf| p.display().to_string().to_lowercase().trim_end_matches('\\').to_string() + "\\";
+    // Case-insensitive everywhere: on a case-sensitive file system this can
+    // only refuse more, never less.
+    let sep = std::path::MAIN_SEPARATOR;
+    let n = |p: PathBuf| p.display().to_string().to_lowercase().trim_end_matches(sep).to_string() + &sep.to_string();
     Ok(n(resolve(p)?).starts_with(&n(resolve(dir)?)))
 }
 
@@ -174,14 +189,56 @@ fn write_secret(out: &Path, text: &str, force: bool) -> Res {
     if let Some(d) = out.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(out)?;
-    winsec::owner_only(out).map_err(|e| format!("{}: restricting access: {e}", out.display()))?;
+    let mut f = open_secret(out)?;
     f.write_all(text.as_bytes())?;
     f.sync_all()?;
     Ok(())
 }
 
+/// Create `out` new with an owner-only DACL.
+#[cfg(windows)]
+fn open_secret(out: &Path) -> Res<std::fs::File> {
+    let f = std::fs::OpenOptions::new().write(true).create_new(true).open(out)?;
+    winsec::owner_only(out).map_err(|e| format!("{}: restricting access: {e}", out.display()))?;
+    Ok(f)
+}
+
+/// Create `out` new with mode 0600 (owner read/write only).
+#[cfg(unix)]
+fn open_secret(out: &Path) -> Res<std::fs::File> {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(out)?;
+    // The umask can only remove bits; set it explicitly anyway.
+    f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    Ok(f)
+}
+
 const DPAPI_PREFIX: &str = "dpapi:";
+
+#[cfg(windows)]
+fn dpapi_protect(data: &[u8]) -> Res<Vec<u8>> {
+    Ok(winsec::protect(data)?)
+}
+
+#[cfg(not(windows))]
+fn dpapi_protect(_: &[u8]) -> Res<Vec<u8>> {
+    Err("DPAPI-encrypted key files exist only on Windows; on this system pass --plaintext and keep the file in an encrypted place".into())
+}
+
+#[cfg(windows)]
+fn dpapi_unprotect(p: &Path, blob: &[u8]) -> Res<Vec<u8>> {
+    winsec::unprotect(blob).map_err(|e| format!("{}: cannot decrypt (DPAPI: {e}); a DPAPI key only works for the Windows account that created it", p.display()).into())
+}
+
+#[cfg(not(windows))]
+fn dpapi_unprotect(p: &Path, _: &[u8]) -> Res<Vec<u8>> {
+    Err(format!(
+        "{}: this key file is DPAPI-encrypted and only the Windows account that created it can open it. \
+Use the plaintext backup (`lime-pack export-key --key FILE --out PLAINTEXT_FILE` on that PC) instead.",
+        p.display()
+    )
+    .into())
+}
 
 fn key_file_text(key: &SigningKey, kind: &str, plaintext: bool) -> Res<String> {
     let pubkey = manifest::encode_key(&key.verifying_key());
@@ -190,7 +247,7 @@ fn key_file_text(key: &SigningKey, kind: &str, plaintext: bool) -> Res<String> {
     let (note, body) = if plaintext {
         ("# PLAINTEXT: store offline (e.g. an encrypted USB stick), never on a shared or synced drive.\n".to_string(), secret)
     } else {
-        let blob = winsec::protect(secret.as_bytes())?;
+        let blob = dpapi_protect(secret.as_bytes())?;
         (
             "# DPAPI-encrypted: only this Windows account on this PC can use it. Make an offline backup with\n#   lime-pack export-key --key THIS_FILE --out BACKUP_FILE\n".to_string(),
             format!("{DPAPI_PREFIX}{}", blob.iter().map(|b| format!("{b:02x}")).collect::<String>()),
@@ -241,7 +298,7 @@ pub fn load_key(p: &Path) -> Res<SigningKey> {
     let plain = match line.strip_prefix(DPAPI_PREFIX) {
         Some(h) => {
             let blob = (0..h.len() / 2).map(|i| u8::from_str_radix(h.get(2 * i..2 * i + 2).unwrap_or("zz"), 16)).collect::<Result<Vec<u8>, _>>().map_err(|_| format!("{}: damaged key file", p.display()))?;
-            let b = winsec::unprotect(&blob).map_err(|e| format!("{}: cannot decrypt (DPAPI: {e}); a DPAPI key only works for the Windows account that created it", p.display()))?;
+            let b = dpapi_unprotect(p, &blob)?;
             String::from_utf8(b).map_err(|_| format!("{}: damaged key file", p.display()))?
         }
         None => t,
@@ -567,6 +624,7 @@ mod tests {
     }
 
     /// Audit F7: the in-tree guard sees through junctions, `..` and case.
+    #[cfg(windows)]
     #[test]
     fn keys_are_never_written_into_the_source_tree() {
         let root = workspace_root();
@@ -589,6 +647,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    #[cfg(windows)]
     #[test]
     fn keys_are_owner_only_create_new_and_dpapi_wrapped() {
         let d = scratch("key");
@@ -607,6 +666,63 @@ mod tests {
         let b = d.join("backup.key");
         write_secret(&b, &key_file_text(&key, "backup", true).unwrap(), false).unwrap();
         assert_eq!(load_key(&b).unwrap().to_bytes(), key.to_bytes());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The Mac release path: a plaintext key file (as `export-key` or
+    /// `keygen --plaintext` write it, or just the secret line) loads on
+    /// every OS and signs a feed that verifies.
+    #[test]
+    fn plaintext_key_file_loads_and_signs() {
+        let d = scratch("plain");
+        let key = SigningKey::from_bytes(&[9u8; 32]);
+        let p = d.join("plain.key");
+        write_secret(&p, &key_file_text(&key, "backup", true).unwrap(), false).unwrap();
+        assert_eq!(load_key(&p).unwrap().to_bytes(), key.to_bytes());
+        // create-new: no silent overwrite.
+        assert!(write_secret(&p, "x", false).is_err());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        // Only the secret line, with CRLFs and blank lines around it.
+        let bare = d.join("bare.key");
+        std::fs::write(&bare, format!("\r\n{}\r\n\r\n", manifest::encode_signing_key(&key))).unwrap();
+        assert_eq!(load_key(&bare).unwrap().to_bytes(), key.to_bytes());
+        let bad = d.join("bad.key");
+        std::fs::write(&bad, "# nothing here\nnot-a-key\n").unwrap();
+        assert!(load_key(&bad).unwrap_err().to_string().contains("not a Lime signing key"));
+        // The key signs a feed for a setup file, and the feed verifies.
+        let setup = d.join("LimeSetup-test.exe");
+        std::fs::write(&setup, b"MZ not really a setup").unwrap();
+        let m = make_manifest(&SignSpec {
+            key: &key,
+            setup: &setup,
+            url: "https://github.com/lime-project/lime/releases/download/v0.1.0-alpha.9/LimeSetup-test.exe".into(),
+            version: "0.1.0-alpha.9".into(),
+            channel: lime_update::CHANNEL.into(),
+            notes: "notes".into(),
+            page_url: String::new(),
+            min_supported: "0.1.0-alpha.1".into(),
+            date: "2026-11-28".into(),
+        })
+        .unwrap();
+        assert_eq!(m.setup.sha256, sha256_file(&setup).unwrap().1);
+        Manifest::parse(&m.to_json()).unwrap().verify(&[key.verifying_key()]).unwrap();
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Off Windows a DPAPI key file gets a clear error, not "not a key".
+    #[cfg(not(windows))]
+    #[test]
+    fn dpapi_key_file_is_refused_clearly_off_windows() {
+        let d = scratch("dpapi");
+        let p = d.join("dpapi.key");
+        std::fs::write(&p, "# Lime update-signing PRIVATE key (release).\ndpapi:01000000d08c9ddf\n").unwrap();
+        let e = load_key(&p).unwrap_err().to_string();
+        assert!(e.contains("DPAPI") && e.contains("export-key"), "{e}");
+        assert!(key_file_text(&SigningKey::from_bytes(&[1u8; 32]), "x", false).is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
 

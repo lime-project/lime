@@ -25,7 +25,7 @@ use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows_sys::Win32::UI::Controls::*;
-use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+use windows_sys::Win32::UI::Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 // ------------------------------------------------------------- uxtheme ---
@@ -294,6 +294,96 @@ pub fn dialog(h: HWND) {
     }
 }
 
+// ------------------------------------------------------------ listboxes --
+//
+// A plain LISTBOX paints its selection with system colours, which in a dark
+// dialog that is not the active window comes out as a white bar with
+// unreadable text. Plain listboxes created by `dialogs::ctl` in a dark
+// dialog are made owner-drawn instead and painted here from the skin.
+
+thread_local! {
+    /// Set while `dialogs::ctl` creates such a listbox (its WM_MEASUREITEM
+    /// arrives during creation, before it can be marked).
+    static LB_PENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+const LB_PROP: &str = "LimeDarkListBox";
+
+/// True for a window with the dark dialog subclass.
+pub fn is_dialog(h: HWND) -> bool {
+    let mut data = 0usize;
+    unsafe { GetWindowSubclass(h, Some(dialog_subclass), 0x4D44, &mut data) != 0 }
+}
+
+/// Style for a LISTBOX about to be created in `parent`: owner-drawn (and
+/// `true`) when the parent is a dark dialog and the list is a plain one.
+pub fn listbox_style(parent: HWND, style: u32) -> (u32, bool) {
+    let own = (LBS_OWNERDRAWFIXED | LBS_OWNERDRAWVARIABLE | LBS_NOSEL) as u32;
+    if style & own != 0 || !is_dialog(parent) {
+        return (style, false);
+    }
+    LB_PENDING.with(|p| p.set(true));
+    (style | (LBS_OWNERDRAWFIXED | LBS_HASSTRINGS) as u32, true)
+}
+
+/// After creating a listbox styled by [`listbox_style`].
+pub fn listbox_created(h: HWND) {
+    LB_PENDING.with(|p| p.set(false));
+    if !h.is_null() {
+        let n = w(LB_PROP);
+        unsafe { SetPropW(h, n.as_ptr(), 1 as HANDLE) };
+    }
+}
+
+unsafe fn is_dark_listbox(h: HWND) -> bool {
+    let n = w(LB_PROP);
+    !GetPropW(h, n.as_ptr()).is_null()
+}
+
+unsafe fn listbox_item_height() -> u32 {
+    let font = crate::win::ui(|u| u.font);
+    let dc = GetDC(null_mut());
+    let old = SelectObject(dc, font as HGDIOBJ);
+    let mut tm: TEXTMETRICW = zeroed();
+    GetTextMetricsW(dc, &mut tm);
+    SelectObject(dc, old);
+    ReleaseDC(null_mut(), dc);
+    (tm.tmHeight + px(3.0)).max(px(14.0)) as u32
+}
+
+unsafe fn draw_listbox_item(dis: &DRAWITEMSTRUCT) {
+    let sk = skin::cur();
+    let (dc, r) = (dis.hDC, dis.rcItem);
+    if dis.itemID == u32::MAX {
+        crate::win::fill(dc, &r, sk.field_bg);
+        return;
+    }
+    let sel = dis.itemState & ODS_SELECTED != 0;
+    let focused = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus() == dis.hwndItem;
+    let (bg, ink) = match (sel, focused) {
+        (true, true) => (skin::mix(sk.field_bg, sk.accent, 0.35), sk.sel_text),
+        (true, false) => (skin::mix(sk.field_bg, sk.accent, 0.2), sk.field_text),
+        _ => (sk.field_bg, sk.field_text),
+    };
+    crate::win::fill(dc, &r, bg);
+    let len = SendMessageW(dis.hwndItem, LB_GETTEXTLEN, dis.itemID as WPARAM, 0);
+    if len > 0 {
+        let mut buf = vec![0u16; len as usize + 1];
+        let n = SendMessageW(dis.hwndItem, LB_GETTEXT, dis.itemID as WPARAM, buf.as_mut_ptr() as LPARAM).max(0) as usize;
+        let font = SendMessageW(dis.hwndItem, WM_GETFONT, 0, 0) as HFONT;
+        let old = SelectObject(dc, if font.is_null() { skin::font(Font::Normal) } else { font } as HGDIOBJ);
+        SetBkMode(dc, TRANSPARENT as i32);
+        SetTextColor(dc, ink);
+        let mut tr = RECT { left: r.left + px(3.0), right: r.right - px(2.0), ..r };
+        DrawTextW(dc, buf.as_ptr(), n as i32, &mut tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_EXPANDTABS | DT_END_ELLIPSIS);
+        SelectObject(dc, old);
+    }
+    if dis.itemState & ODS_FOCUS != 0 && dis.itemState & ODS_NOFOCUSRECT == 0 {
+        SetTextColor(dc, sk.field_text);
+        SetBkColor(dc, sk.field_bg);
+        DrawFocusRect(dc, &r);
+    }
+}
+
 /// Re-theme every child of a dark dialog (controls created before the
 /// subclass was in place, or nested ones).
 pub fn theme_children(h: HWND) {
@@ -464,6 +554,22 @@ unsafe extern "system" fn dialog_subclass(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             SetTextColor(dc, sk.field_text);
             SetBkColor(dc, sk.field_bg);
             brush(sk.field_bg) as LRESULT
+        }
+        WM_MEASUREITEM => {
+            let mis = &mut *(lp as *mut MEASUREITEMSTRUCT);
+            if mis.CtlType == ODT_LISTBOX && LB_PENDING.with(|p| p.get()) {
+                mis.itemHeight = listbox_item_height();
+                return 1;
+            }
+            DefSubclassProc(h, msg, wp, lp)
+        }
+        WM_DRAWITEM => {
+            let dis = &*(lp as *const DRAWITEMSTRUCT);
+            if dis.CtlType == ODT_LISTBOX && is_dark_listbox(dis.hwndItem) {
+                draw_listbox_item(dis);
+                return 1;
+            }
+            DefSubclassProc(h, msg, wp, lp)
         }
         WM_PARENTNOTIFY => {
             if (wp & 0xFFFF) as u32 == WM_CREATE {

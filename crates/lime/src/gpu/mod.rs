@@ -412,9 +412,34 @@ fn slot() -> std::sync::MutexGuard<'static, Slot> {
     SLOT.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Set once the app starts closing: no device is made after that (a repaint
+/// during shutdown must not start Direct3D while the process exits).
+static SHUTDOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The app is closing: make no more devices, let one being made finish
+/// (up to 2 s) and drop a spare one.
+pub fn shutdown() {
+    SHUTDOWN.store(true, std::sync::atomic::Ordering::SeqCst);
+    let t0 = std::time::Instant::now();
+    while matches!(*slot(), Slot::Busy) && t0.elapsed() < std::time::Duration::from_secs(2) {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let mut s = slot();
+    if matches!(*s, Slot::Ready(_)) {
+        *s = Slot::Failed;
+    }
+}
+
+fn shutting_down() -> bool {
+    SHUTDOWN.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// Start making a device (and the shaders) on a worker thread, unless one
 /// is being made or waiting already.
 pub fn prepare() {
+    if shutting_down() {
+        return;
+    }
     let mut s = slot();
     if !matches!(*s, Slot::Idle) {
         return;
@@ -423,6 +448,10 @@ pub fn prepare() {
     drop(s);
     let r = std::thread::Builder::new().name("lime-flow-device".into()).spawn(|| {
         shaders();
+        if shutting_down() {
+            *slot() = Slot::Failed;
+            return;
+        }
         let p = unsafe { make_device() };
         *slot() = match p {
             Ok(p) => Slot::Ready(p),
@@ -477,6 +506,9 @@ impl Gpu {
     /// Swap chain etc. for child window `hwnd` (client `w`Ã—`h`) on the
     /// device [`prepare`] made. `Err(Pending)` while it is still coming.
     pub fn new(hwnd: isize, w: u32, h: u32) -> Result<Gpu, Error> {
+        if shutting_down() {
+            return Err(Error::Pending);
+        }
         let parts = {
             let mut s = slot();
             match std::mem::replace(&mut *s, Slot::Idle) {

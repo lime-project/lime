@@ -102,8 +102,8 @@ pub struct FitConfig {
     /// Most music goes down to AAC 96.
     pub global_min_tier: Option<Tier>,
     pub global_max_tier: Option<Tier>,
-    /// AAC tiers the encoder can produce (all six by default). AAC 256 / 320
-    /// need a newer Windows AAC encoder; build the list with
+    /// AAC tiers the encoder can produce (96 to 192 by default, the range
+    /// the Windows AAC encoder documents). Build the list with
     /// [`FitConfig::with_aac_bitrates`] from the encoder's supported rates.
     pub aac_tiers: Vec<Tier>,
 
@@ -162,7 +162,7 @@ impl FitConfig {
             stability: 0.12,
             global_min_tier: Some(Tier::Aac128),
             global_max_tier: None,
-            aac_tiers: Tier::AAC.to_vec(),
+            aac_tiers: vec![Tier::Aac96, Tier::Aac128, Tier::Aac160, Tier::Aac192],
             estimate_margin: 0.03,
             safety_fraction: 0.005,
         };

@@ -1,7 +1,9 @@
 # Releasing Lime
 
 Everything goes through `lime-pack` (crates/lime-pack). Output lands in
-`dist\<version>\`.
+`dist\<version>\`. Without a Windows PC, see
+[RELEASING-FROM-MAC.md](RELEASING-FROM-MAC.md): GitHub Actions builds the
+files and you sign the feed locally.
 
 ## 0. One-time: project addresses and license
 

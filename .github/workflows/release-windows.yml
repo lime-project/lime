@@ -1,0 +1,118 @@
+# Builds the Windows release files WITHOUT the update-signing key:
+# LimeSetup-<v>.exe, Lime-<v>-portable.zip and SHA256SUMS.txt, uploaded as a
+# workflow artifact. The signed update feed (alpha.json) is made afterwards,
+# on the release manager's own machine, with `lime-pack sign`
+# (see RELEASING-FROM-MAC.md). The signing key is never stored in GitHub.
+#
+# Run it from the Actions tab ("Run workflow", pick the branch or tag and
+# type the version that Cargo.toml holds), or push a tag v<version>.
+name: Release (Windows build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, without the v (must match [workspace.package] version in Cargo.toml), e.g. 0.1.0-alpha.2'
+        required: true
+        type: string
+      run_tests:
+        description: 'Run cargo test --workspace --release first'
+        required: false
+        type: boolean
+        default: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: Build LimeSetup (unsigned feed)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME -replace '^v', '' } else { $env:INPUT_VERSION.Trim() }
+          if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "not a version: '$v'" }
+          $cargo = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $declared = $cargo.Matches[0].Groups[1].Value
+          if ($declared -ne $v) { throw "asked for $v but Cargo.toml [workspace.package] version is $declared (on $env:GITHUB_REF_NAME)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "building Lime $v from $env:GITHUB_SHA"
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal; rustup default stable; rustc -V; cargo -V
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: windows-release
+          # Never write the cache from a release build; only CI on main does.
+          save-if: false
+
+      - name: Test
+        if: github.event_name == 'push' || inputs.run_tests
+        run: cargo test --workspace --release --locked --no-fail-fast
+
+      - name: Build and package (no signing key)
+        run: cargo run -p lime-pack --release --locked -- build
+
+      - name: Check output
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          $d = "dist/$env:V"
+          foreach ($f in "LimeSetup-$env:V.exe", "Lime-$env:V-portable.zip", "SHA256SUMS.txt") {
+            if (-not (Test-Path "$d/$f")) { throw "missing $d/$f" }
+          }
+          if (Get-ChildItem "$d/*.json" -ErrorAction SilentlyContinue) { throw "a feed was written without a key?" }
+          # Provenance for the release manager (not a release file).
+          @(
+            "Lime $env:V, built by GitHub Actions"
+            "commit: $env:GITHUB_SHA"
+            "ref: $env:GITHUB_REF"
+            "run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID (attempt $env:GITHUB_RUN_ATTEMPT)"
+            "rustc: $(rustc -V)"
+            "runner: $env:ImageOS $env:ImageVersion"
+          ) | Set-Content -Encoding utf8 "$d/BUILD-INFO.txt"
+          # The checksums also go into the run summary: compare them with the
+          # downloaded files (a second channel besides the artifact itself).
+          $sums = Get-Content "$d/SHA256SUMS.txt" -Raw
+          @(
+            "## Lime $env:V (unsigned feed)"
+            ""
+            "SHA256SUMS.txt:"
+            '```'
+            $sums.TrimEnd()
+            '```'
+            ""
+            "Next: download the artifact and sign the feed on your machine (RELEASING-FROM-MAC.md)."
+          ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
+          Get-ChildItem $d | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Lime-${{ steps.version.outputs.version }}-windows
+          path: dist/${{ steps.version.outputs.version }}/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

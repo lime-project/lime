@@ -150,6 +150,42 @@ The **Website** workflow deploys it. Afterwards check that
 `https://lime-project.github.io/lime/updates/alpha.json` serves the new
 feed and that the Download page shows the new checksums.
 
+## Refresh the feed without a new release
+
+A signed feed is valid for **30 days** (`expires`). After that, installed
+copies of Lime refuse it until a freshly signed one is published, so re-sign
+the current release's feed before it expires, even when there is no new
+version. Check the date with:
+
+```sh
+curl -s https://lime-project.github.io/lime/updates/alpha.json | grep expires   # Unix seconds
+```
+
+Re-sign the release that is already published (same setup file, same URLs):
+
+```sh
+V=0.1.0-alpha.2      # the version currently on the website
+mkdir -p dist/$V
+gh release download v$V --repo lime-project/lime -p "LimeSetup-$V.exe" -D dist/$V
+cargo run -p lime-pack -- sign \
+    --key ~/.lime-signing/lime_ed25519.key \
+    --setup dist/$V/LimeSetup-$V.exe \
+    --url https://github.com/lime-project/lime/releases/download/v$V/LimeSetup-$V.exe \
+    --page-url https://github.com/lime-project/lime/releases/tag/v$V \
+    --version $V \
+    --min-supported 0.1.0-alpha.1 \
+    --notes RELEASE_NOTES_$V.md \
+    --out site/public/updates/alpha.json
+cargo run -p lime-pack -- verify --manifest site/public/updates/alpha.json --setup dist/$V/LimeSetup-$V.exe
+git add site/public/updates/alpha.json
+git commit -m "Refresh the alpha update feed"
+git push
+```
+
+Only the website copy matters to installed copies of Lime; the `alpha.json`
+attached to the GitHub release can stay as it is. Lock away or delete the key
+file afterwards (section 0).
+
 ## If something goes wrong
 
 * **"asked for X but Cargo.toml ... version is Y"**: the version you typed

@@ -1033,6 +1033,9 @@ mod tests {
             let d = sys::dacl_sddl(&p).unwrap();
             let me = sys::private_sddl(false).unwrap();
             let me = me.split(";;;").nth(1).unwrap().split(')').next().unwrap().to_string();
+            // SDDL shows the built-in Administrator (RID 500, as on CI
+            // runners) by its alias "LA".
+            let me = if me.starts_with("S-1-5-21-") && me.ends_with("-500") { "LA".to_string() } else { me };
             assert!(!d.contains(";AU)") && !d.contains(";BU)") && !d.contains(";WD)"), "{}: {d}", p.display());
             assert!(d.contains(&me) && d.contains(";SY)") && d.contains(";BA)"), "{}: {d}", p.display());
             if p == t.dir || p == InstallInfo::path(&t.dir) {

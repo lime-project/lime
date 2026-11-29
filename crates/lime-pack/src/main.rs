@@ -659,7 +659,11 @@ mod tests {
         assert_eq!(load_key(&p).unwrap().to_bytes(), key.to_bytes(), "DPAPI round trip");
         let dacl = winsec::dacl(&p).unwrap();
         // Protected ("P"), exactly one ACE: the current user.
-        assert!(dacl.starts_with("D:P") && dacl.matches('(').count() == 1 && dacl.ends_with(&format!("(A;;FA;;;{})", winsec::user_sid().unwrap())), "{dacl}");
+        // SDDL shows well-known accounts by alias: the built-in Administrator
+        // (RID 500, as on CI runners) reads back as "LA".
+        let sid = winsec::user_sid().unwrap();
+        let me = if sid.starts_with("S-1-5-21-") && sid.ends_with("-500") { "LA".to_string() } else { sid };
+        assert!(dacl.starts_with("D:P") && dacl.matches('(').count() == 1 && dacl.ends_with(&format!("(A;;FA;;;{me})")), "{dacl}");
         // create-new: no silent overwrite.
         assert!(write_secret(&p, "x", false).is_err());
         // Plaintext export still loads.

@@ -305,9 +305,21 @@ fn number(r: &Rule) -> String {
 fn order_sql(by: SelectBy, seed: u64) -> String {
     match by {
         SelectBy::Random => {
-            // Seeded multiplicative hash: a stable shuffle until the seed changes.
-            let s = seed % 1_000_003;
-            format!("((t.id + {s}) * 2654435761) % 4294967311, t.id")
+            // Seeded multiplicative permutation modulo a prime: a stable
+            // shuffle until the seed changes. The seed picks the multiplier,
+            // so a new seed gives a different order (adding the seed to the
+            // id only rotated the same cyclic order, and a small limit could
+            // come out unchanged). id < 2^31 and m < 2^32 keep the product
+            // inside SQLite's 64-bit integers.
+            const P: u64 = 4_294_967_311;
+            // splitmix64 spreads nearby seeds over the whole range, so the
+            // product wraps around P even for small ids.
+            let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^= z >> 31;
+            let m = 2 + z % (P - 3);
+            format!("((t.id % {P}) * {m}) % {P}, t.id")
         }
         SelectBy::Album => "t.k_album, t.k_album_artist, t.disc_no, t.track_no, t.id".into(),
         SelectBy::Artist => "t.k_artist, t.k_album, t.disc_no, t.track_no, t.id".into(),

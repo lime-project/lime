@@ -17,8 +17,10 @@ fn rel(o: &Options, p: &Path) -> String {
 
 #[test]
 fn default_layout() {
-    let o = Options::new("C:\\Lib");
-    let src = Path::new("C:\\in\\x.mp3");
+    // Platform-native paths: off Windows, "C:\in\x.mp3" is a single file name.
+    let o = Options::new(std::env::temp_dir().join("Lib"));
+    let src_buf = std::env::temp_dir().join("in").join("x.mp3");
+    let src = src_buf.as_path();
     let t = |m: &TrackMeta| rel(&o, &target_path(m, src, &o).unwrap());
     assert_eq!(t(&meta("A", "B", "T", 3)), "A/B/03 T.mp3");
     let mut m = meta("A", "B", "T", 3);

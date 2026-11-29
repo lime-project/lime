@@ -19,6 +19,7 @@ mod alac;
 mod cache;
 mod estimate;
 mod meta;
+#[cfg_attr(not(windows), allow(dead_code))] // the AAC writer is only used with the Windows encoder
 mod mp4;
 mod pcm;
 
@@ -413,6 +414,7 @@ fn encode(src: &Path, dst: &Path, profile: Profile, opts: &EncodeOptions, progre
     }
 
     // Flush the codec and describe the track.
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut gapless: Option<Gapless> = None;
     let track = match &mut codec {
         Codec::Alac { enc, buf, pkt } => {

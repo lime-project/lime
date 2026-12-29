@@ -3,7 +3,7 @@
   "product": "Lime",
   "channel": "alpha",
   "version": "0.1.0-alpha.2",
-  "release_date": "2026-11-29",
+  "release_date": "2026-12-29",
   "min_supported_version": "0.1.0-alpha.1",
   "notes": "# Lime 0.1.0-alpha.2\n\nA bugfix update to the first public alpha of Lime, a free music manager for Windows 10 and 11 (64-bit). Back up your music library before you start.\n\n## Fixed\n\n- After a CD rip, View Log, View .nfo and Show Folder now open the log, the .nfo file and the album folder. Before, they opened the iPod Sync dialog.\n- iPod sync now offers AAC from 96 to 192 kbps only, the range the Windows AAC encoder supports. AAC 256 and AAC 320 are no longer shown in the plan or in the quality limits. A limit saved at 256 or 320 now means AAC 192.\n- In the Sync dialog and other dialogs, the selected item in a list stays readable when the dialog isn't the active window.\n- The message shown when a sync finishes now belongs to the Sync dialog, so closing it no longer unlocks the main window while the Sync dialog is still open.\n- Lime no longer starts the graphics device while it is closing, which could crash Lime on exit.\n\n## Known issues\n\n- The known issues listed for 0.1.0-alpha.1 still apply: https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.1\n\n## Reporting bugs\n\nPlease open an issue at https://github.com/lime-project/lime/issues with your Lime version (Help, About Lime), your Windows version, and what you did and what happened. Attach the crash report if there is one, and for ripping problems the rip's .log file. Don't attach your library database to a public issue.\n\nThank you for testing Lime!\n",
   "page_url": "https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.2",
@@ -12,7 +12,7 @@
     "size": 11913928,
     "sha256": "c79a4ee09844871a4140ebfca1f4d6df766f459dd081033f0b078023207f5c91"
   },
-  "expires": 1798516393,
+  "expires": 1801165283,
   "key_id": "dbfd7bddbdf20ba1",
-  "signature": "DyYOYAy1ierX6XHKUpoz7z6oZVlECgGmtTe6qXoix9Dip8AwFjkSbrLiTm+wEom9/KyM6Nb4A37ldbInCR0HAQ=="
+  "signature": "QciKXF4Rex2Gy7uUHnl0lGaCqcGFsLDMgLvgt//MjmE/7/oziCsHcfxQ0OO4A39cVcVTAt0h2CIoRbhZTrV0CA=="
 }

@@ -62,3 +62,46 @@ fn scan_stores_v3_fields_and_artwork() {
     assert!(db.track_artwork(id1).unwrap().is_none());
     assert!(!db.track(id1).unwrap().unwrap().has_artwork);
 }
+
+/// A minimal MP4 with a video track then an audio track (a music video).
+fn music_video(path: &std::path::Path) {
+    fn bx(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut v = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        v.extend_from_slice(kind);
+        v.extend_from_slice(body);
+        v
+    }
+    let trak = |h: &[u8; 4]| {
+        let mut hd = vec![0u8; 8];
+        hd.extend_from_slice(h);
+        hd.extend_from_slice(&[0u8; 12]);
+        bx(b"trak", &bx(b"mdia", &bx(b"hdlr", &hd)))
+    };
+    let moov = bx(b"moov", &[trak(b"vide"), trak(b"soun")].concat());
+    std::fs::write(path, [bx(b"ftyp", b"isom\0\0\0\0isom"), bx(b"mdat", &[0u8; 32]), moov].concat()).unwrap();
+}
+
+/// Music videos are never listed; ones already in a library (added by an
+/// older build) are removed by the next scan.
+#[test]
+fn music_videos_are_left_out_and_removed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let videos = tmp.path().join("Music Videos");
+    std::fs::create_dir_all(&videos).unwrap();
+    let song = fixtures::flac().write_to(tmp.path(), "song");
+    let clip = videos.join("Clip.mp4");
+    music_video(&clip);
+    let mut db = Db::open_in_memory().unwrap();
+    // As an older build would have stored it.
+    let md = std::fs::metadata(&clip).unwrap();
+    db.upsert_files(&[lime_scan::record_from_meta(&clip, md.len() as i64, 0, Default::default())]).unwrap();
+    assert!(db.id_for_path(&clip.to_string_lossy()).unwrap().is_some());
+
+    let p = lime_scan::scan(&mut db, &[tmp.path().to_path_buf()], |_| {}).unwrap();
+    assert_eq!(p.removed, 1);
+    assert!(db.id_for_path(&clip.to_string_lossy()).unwrap().is_none(), "video removed");
+    assert!(db.id_for_path(&song.to_string_lossy()).unwrap().is_some(), "music kept");
+    // A tag refresh / import of the video adds nothing either.
+    lime_scan::refresh_files(&mut db, &[clip.clone()], &Default::default()).unwrap();
+    assert!(db.id_for_path(&clip.to_string_lossy()).unwrap().is_none());
+}

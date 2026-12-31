@@ -187,7 +187,7 @@ fn library_xml_import_full_mapping_and_reimport() {
     let s = import_library_xml_file(&mut db, &xml, &opts).unwrap();
     assert_eq!(s.report.tracks_found, 1, "{:?}", s.report);
     assert_eq!(s.report.tracks_remapped, 1);
-    assert_eq!(s.report.tracks_missing, 1);
+    assert_eq!(s.report.tracks_missing, 1, "{:?}", s.report);
     assert_eq!(s.report.tracks_not_file, 1);
     assert_eq!((s.tracks_added, s.tracks_from_tags, s.tracks_from_xml), (3, 2, 1));
     assert_eq!(db.track_count().unwrap(), 3);

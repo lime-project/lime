@@ -345,20 +345,21 @@ pub fn verify_folder(dir: &Path, progress: &mut dyn FnMut(usize, usize, &Path)) 
 
 // ------------------------------------------------------------ drive db ---
 
-/// Default drive database: `%APPDATA%\Lime\drives.json` (`LIME_DRIVE_DB`
-/// overrides).
+/// Default drive database: `drives.json` in the data folder
+/// ([`lime_db::paths::roaming_dir`]; `LIME_DRIVE_DB` overrides).
 pub fn drive_db_path() -> PathBuf {
     if let Ok(p) = std::env::var("LIME_DRIVE_DB") {
         return PathBuf::from(p);
     }
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("Lime").join("drives.json")
+    let dir = lime_db::paths::roaming_dir().unwrap_or_else(|| std::env::temp_dir().join(lime_db::paths::APP_DIR));
+    dir.join("drives.json")
 }
 
-/// Default MusicBrainz / cover response cache: `%LOCALAPPDATA%\Lime\cache\online`.
+/// Default MusicBrainz / cover response cache: `cache/online` in the cache
+/// folder ([`lime_db::paths::local_dir`]).
 pub fn online_cache_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("Lime").join("cache").join("online")
+    let dir = lime_db::paths::local_dir().unwrap_or_else(|| std::env::temp_dir().join(lime_db::paths::APP_DIR));
+    dir.join("cache").join("online")
 }
 
 /// `opts` with the default response cache when none is set.

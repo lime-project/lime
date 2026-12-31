@@ -142,6 +142,11 @@ fn entries_with_cd(f: &mut File) -> io::Result<(Vec<Entry>, u64)> {
 /// Safe relative path for an entry name (None = reject: absolute, `..`).
 pub fn safe_rel(name: &str) -> Option<PathBuf> {
     let n = name.replace('\\', "/");
+    // A drive letter ("C:/x", "C:x") is a prefix on Windows; refuse it on
+    // every system so an archive extracts the same everywhere.
+    if matches!(n.as_bytes(), [d, b':', ..] if d.is_ascii_alphabetic()) {
+        return None;
+    }
     let mut out = PathBuf::new();
     for part in Path::new(&n).components() {
         match part {

@@ -3,12 +3,21 @@
 use crate::model::Track;
 use std::collections::HashMap;
 
-/// Rewrites paths under an old root to a new root (case-insensitive, separator-agnostic).
+/// Rewrites paths under an old root to a new root (case-insensitive,
+/// separator-agnostic). The result uses the new root's separator style: `\`
+/// for drive-letter and UNC roots, `/` for POSIX roots (macOS, Linux), so a
+/// Windows library moved to a Mac maps to real Mac paths.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathRemapper {
     old_root: String,
     old_key: String,
     new_root: String,
+    /// The new root is a POSIX path (`/...`, not `//server`).
+    posix: bool,
+}
+
+fn is_posix(p: &str) -> bool {
+    p.starts_with('/') && !p.starts_with("//")
 }
 
 fn norm_sep(p: &str) -> String {
@@ -26,11 +35,12 @@ impl PathRemapper {
     /// `old_root` and `new_root` are local paths (either separator); trailing separators optional.
     pub fn new(old_root: &str, new_root: &str) -> Self {
         let old_root = with_trailing_sep(norm_sep(old_root));
-        PathRemapper {
-            old_key: old_root.to_lowercase(),
-            old_root,
-            new_root: with_trailing_sep(norm_sep(new_root)),
+        let posix = is_posix(new_root);
+        let mut new_root = with_trailing_sep(norm_sep(new_root));
+        if posix {
+            new_root = new_root.replace('\\', "/");
         }
+        PathRemapper { old_key: old_root.to_lowercase(), old_root, new_root, posix }
     }
 
     /// Builds a remapper from a library's `Music Folder` URL.
@@ -51,7 +61,8 @@ impl PathRemapper {
         let p = norm_sep(path);
         let n = self.old_key.len();
         if p.len() >= n && p.is_char_boundary(n) && p[..n].to_lowercase() == self.old_key {
-            Some(format!("{}{}", self.new_root, &p[n..]))
+            let rest = if self.posix { p[n..].replace('\\', "/") } else { p[n..].to_string() };
+            Some(format!("{}{rest}", self.new_root))
         } else {
             None
         }
@@ -220,6 +231,13 @@ mod tests {
         assert_eq!(r.remap(r"D:\other\x.mp3"), None);
         let r2 = PathRemapper::from_music_folder("file://localhost/C:/M%20F/", r"\\nas\m").unwrap();
         assert_eq!(r2.remap(r"C:\M F\a.mp3").as_deref(), Some(r"\\nas\m\a.mp3"));
+        // A Windows library moved to a Mac or Linux folder: POSIX separators out.
+        let r3 = PathRemapper::from_music_folder("file://localhost/C:/M%20F/", "/Users/me/Music/").unwrap();
+        assert_eq!(r3.remap(r"C:\M F\Artist\a b.mp3").as_deref(), Some("/Users/me/Music/Artist/a b.mp3"));
+        assert_eq!(r3.new_root(), "/Users/me/Music/");
+        // A Mac library to another Mac folder.
+        let r4 = PathRemapper::from_music_folder("file:///Users/old/Music/iTunes/iTunes%20Media/", "/Volumes/Big/Media").unwrap();
+        assert_eq!(r4.remap("/Users/old/Music/iTunes/iTunes Media/Music/x.m4a").as_deref(), Some("/Volumes/Big/Media/Music/x.m4a"));
     }
 
     #[test]

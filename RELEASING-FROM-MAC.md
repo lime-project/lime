@@ -186,6 +186,36 @@ Only the website copy matters to installed copies of Lime; the `alpha.json`
 attached to the GitHub release can stay as it is. Lock away or delete the key
 file afterwards (section 0).
 
+## The macOS app (Lime.app)
+
+`scripts/macos/bundle.sh` builds `target/<debug|release>/Lime.app` from
+`crates/lime-app` (the name, icon and bundle id `io.github.lime-project.lime`
+come from the bundle) and signs it. `--release` builds the release profile;
+`--run ARGS` starts it from the terminal.
+
+Lime.app is signed with **"Lime"**, a code-signing certificate we made
+ourselves (no Apple Developer account, no personal name in it). It doesn't
+make Gatekeeper trust the app: people still approve Lime once on first launch
+(System Settings > Privacy & Security > Open Anyway). What it does is keep the
+app's identity the same from build to build, so macOS treats every update as
+the same app (for example, the Keychain doesn't ask again for the saved
+Soulseek password).
+
+* The certificate and its key live in their own keychain,
+  `~/Library/Keychains/lime-signing.keychain-db`, unlocked with the random
+  password in `~/.lime-signing/macos/keychain-password`. The script unlocks it
+  by itself.
+* `~/.lime-signing/macos/lime-codesign.p12` is the exportable copy (its
+  password is in `p12-password` next to it). Back both up with the release
+  key. Keep the same certificate for every release; a new one makes macOS see
+  a different app.
+* Without the certificate the script signs ad hoc, which still runs but changes
+  identity with every build.
+* CI (later): store the .p12 and its password as secrets, import them into a
+  temporary keychain, and set `LIME_SIGN_KEYCHAIN`,
+  `LIME_SIGN_KEYCHAIN_PASSWORD` and `LIME_SIGN_IDENTITY` for the script.
+* Valid until December 2036. SHA-1 `A4:90:20:C8:BB:AB:C7:B2:14:0F:36:0A:BD:65:2F:16:09:DC:6B:B9`.
+
 ## If something goes wrong
 
 * **"asked for X but Cargo.toml ... version is Y"**: the version you typed

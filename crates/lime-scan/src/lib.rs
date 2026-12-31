@@ -68,7 +68,9 @@ fn walk(roots: &[PathBuf], progress: &mut Progress) -> Vec<Found> {
     let mut out = Vec::new();
     for root in roots {
         for entry in walkdir::WalkDir::new(root).follow_links(true).into_iter().flatten() {
-            if !entry.file_type().is_file() || !lime_tags::is_audio_path(entry.path()) {
+            // Music only: music videos (.mp4 with a video track) are skipped,
+            // so ones already in the library are removed below.
+            if !entry.file_type().is_file() || !lime_tags::is_audio_file(entry.path()) {
                 continue;
             }
             let Ok(md) = entry.metadata() else { continue };
@@ -243,6 +245,8 @@ pub fn refresh_files(db: &mut Db, paths: &[PathBuf], opts: &ScanOptions) -> lime
     let mut p = Progress::default();
     let found: Vec<Found> = paths
         .iter()
+        // Never add a video (an import or a tag edit of one).
+        .filter(|path| !lime_tags::has_video_track(path))
         .filter_map(|path| match std::fs::metadata(path) {
             Ok(md) => Some(Found { path: path.clone(), size: md.len() as i64, mtime: mtime_of(&md) }),
             Err(e) => {

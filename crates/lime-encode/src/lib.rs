@@ -3,7 +3,7 @@
 //!
 //! * [`transcode`] — one file: decode (symphonia) → downmix/resample/dither
 //!   to iPod limits → ALAC (own encoder) or AAC-LC (Windows Media
-//!   Foundation) → MP4 with all tags, front cover, Sound Check and gapless
+//!   Foundation, or Apple's encoder on macOS) → MP4 with all tags, front cover, Sound Check and gapless
 //!   info.
 //! * [`estimate_size`] — output size prediction for the space planner.
 //! * [`TranscodeCache`] — content-keyed on-disk cache with LRU eviction and
@@ -13,13 +13,17 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+// AAC-LC: Media Foundation on Windows, AudioToolbox on macOS (same API).
 #[cfg(windows)]
+mod aac;
+#[cfg(target_os = "macos")]
+#[path = "aac_mac.rs"]
 mod aac;
 mod alac;
 mod cache;
 mod estimate;
 mod meta;
-#[cfg_attr(not(windows), allow(dead_code))] // the AAC writer is only used with the Windows encoder
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))] // the AAC writer is only used with a system encoder
 mod mp4;
 mod pcm;
 
@@ -43,17 +47,17 @@ pub const AAC_MAX_KBPS: u32 = 192;
 
 /// AAC bitrates (kbps) Lime encodes at on this machine: the ones the
 /// installed encoder accepts (probed once per process) that are in
-/// [`AAC_BITRATES`]. Empty without Windows.
+/// [`AAC_BITRATES`]. Empty without a system AAC encoder (Windows, macOS).
 pub fn aac_bitrates() -> &'static [u32] {
     static RATES: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
     RATES.get_or_init(|| {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             // Probe on a fresh thread: COM apartment state stays untouched.
             let probed = std::thread::spawn(aac::probe_bitrates).join().ok().and_then(|r| r.ok()).unwrap_or_default();
             supported_aac(&probed)
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             Vec::new()
         }
@@ -62,7 +66,7 @@ pub fn aac_bitrates() -> &'static [u32] {
 
 /// The tier bitrates out of the encoder's accepted ones (`probed`); the
 /// documented four when probing found none of them.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 fn supported_aac(probed: &[u32]) -> Vec<u32> {
     let v: Vec<u32> = AAC_BITRATES.iter().copied().filter(|k| probed.contains(k) && *k <= AAC_MAX_KBPS).collect();
     if v.is_empty() {
@@ -252,7 +256,7 @@ fn copy_file(src: &Path, dst: &Path, cancel: &AtomicBool) -> Result<EncodeReport
 /// Packet sink for the selected codec.
 enum Codec {
     Alac { enc: alac::AlacEncoder, buf: Vec<i32>, pkt: Vec<u8> },
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     Aac { enc: Box<aac::AacEncoder> },
 }
 
@@ -298,10 +302,10 @@ fn encode(src: &Path, dst: &Path, profile: Profile, opts: &EncodeOptions, progre
     let mut writer = mp4::Mp4Writer::new(sibling(dst, ".mdat"))?;
     let mut codec = match profile {
         Profile::Alac => Codec::Alac { enc: alac::AlacEncoder::new(out_ch, out_bits), buf: Vec::with_capacity(alac::FRAME_LEN * out_ch), pkt: Vec::new() },
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         Profile::Aac { kbps } => Codec::Aac { enc: Box::new(aac::AacEncoder::new(out_rate, out_ch as u32, kbps)?) },
-        #[cfg(not(windows))]
-        Profile::Aac { .. } => return Err(Error::Unsupported("AAC encoding needs Windows Media Foundation".into())),
+        #[cfg(not(any(windows, target_os = "macos")))]
+        Profile::Aac { .. } => return Err(Error::Unsupported("AAC encoding is not available on this system yet".into())),
         Profile::Copy => unreachable!(),
     };
 
@@ -337,7 +341,7 @@ fn encode(src: &Path, dst: &Path, profile: Profile, opts: &EncodeOptions, progre
                 }
                 Ok(())
             }
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             Codec::Aac { enc } => enc.push(ints, &mut |au| writer.write_packet(au, aac::AAC_FRAME).map_err(Error::from)),
         }
     };
@@ -414,7 +418,7 @@ fn encode(src: &Path, dst: &Path, profile: Profile, opts: &EncodeOptions, progre
     }
 
     // Flush the codec and describe the track.
-    #[cfg_attr(not(windows), allow(unused_mut))]
+    #[cfg_attr(not(any(windows, target_os = "macos")), allow(unused_mut))]
     let mut gapless: Option<Gapless> = None;
     let track = match &mut codec {
         Codec::Alac { enc, buf, pkt } => {
@@ -431,7 +435,7 @@ fn encode(src: &Path, dst: &Path, profile: Profile, opts: &EncodeOptions, progre
                 entry: mp4::SampleEntry::Alac { cookie: enc.cookie(out_rate, avg), bits: out_bits as u16 },
             }
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         Codec::Aac { enc } => {
             enc.finish(&mut |au| writer.write_packet(au, aac::AAC_FRAME).map_err(Error::from))?;
             let coded = writer.packet_count() as u64 * aac::AAC_FRAME as u64;
@@ -530,9 +534,9 @@ pub fn is_ipod_native(src: &Path) -> bool {
     }
 }
 
-/// Bitrates the installed Windows AAC encoder accepts (44.1 kHz stereo).
-/// Should equal [`AAC_BITRATES`]; exposed for diagnostics.
-#[cfg(windows)]
+/// Bitrates the installed system AAC encoder accepts (44.1 kHz stereo).
+/// Should include [`AAC_BITRATES`]; exposed for diagnostics.
+#[cfg(any(windows, target_os = "macos"))]
 pub fn probe_aac_bitrates() -> Result<Vec<u32>> {
     aac::probe_bitrates()
 }

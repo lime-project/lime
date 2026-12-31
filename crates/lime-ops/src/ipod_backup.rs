@@ -3,7 +3,7 @@
 //! Before Lime writes anything to an iPod, the database files (every plain
 //! file in `iPod_Control/iTunes`, plus `iPod_Control/Artwork/ArtworkDB`) are
 //! copied to `<root>/ipod-<device id>/<timestamp>/` (normally
-//! `%LOCALAPPDATA%\Lime\ipod-backups`). Every copy is read back and checked
+//! [`default_root`]). Every copy is read back and checked
 //! (size and SHA-1) before the backup's `backup.json` is written; a backup
 //! without it is incomplete and ignored. The last [`KEEP`] backups per device
 //! are kept. A sync whose backup fails does not start.
@@ -29,9 +29,12 @@ const MAX_FILE: u64 = 512 << 20;
 /// not contain them (they would describe a different database).
 const STALE_ON_RESTORE: &[&str] = &["iTunesCDB", "iTunesSD", "Play Counts", "iTunesStats", "OTGPlaylistInfo", crate::ipod::MANIFEST_NAME];
 
-/// `%LOCALAPPDATA%\Lime\ipod-backups`.
+/// `ipod-backups` in `%LOCALAPPDATA%\Lime` on Windows. Elsewhere in the
+/// data folder ([`lime_db::paths::roaming_dir`]), not the cache folder:
+/// macOS and Linux desktops may empty caches on their own.
 pub fn default_root() -> Option<PathBuf> {
-    lime_db::paths::local_dir().map(|d| d.join("ipod-backups"))
+    let dir = if cfg!(windows) { lime_db::paths::local_dir() } else { lime_db::paths::roaming_dir() };
+    dir.map(|d| d.join("ipod-backups"))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -207,7 +210,7 @@ pub fn verify(b: &BackupInfo) -> io::Result<()> {
 /// backup, that backup is returned and no new one is made.
 pub fn backup_device(root: &Path, dev: &DeviceInfo, reason: &str) -> io::Result<Option<BackupInfo>> {
     if root.as_os_str().is_empty() {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "no backup folder (%LOCALAPPDATA% is not set)"));
+        return Err(io::Error::new(io::ErrorKind::NotFound, "no backup folder"));
     }
     let sources = source_files(dev)?;
     if sources.is_empty() {

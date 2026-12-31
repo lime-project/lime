@@ -1,0 +1,25 @@
+[package]
+name = "lime-ui"
+description = "Lime's cross-platform UI layer: windows (winit), GPU presentation (wgpu), a 2D canvas (tiny-skia) with the drawing operations the painters use, text (cosmic-text), and event routing between panels."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+winit = "0.30"
+wgpu = "30"
+tiny-skia = "0.12"
+cosmic-text = "0.19"
+pollster = "1"
+bytemuck = "1"
+# Native file / folder pickers and message boxes (xdg portal on Linux: no
+# GTK needed at build time).
+rfd = "0.18"
+# Clipboard text.
+arboard = { version = "3", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

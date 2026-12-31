@@ -172,8 +172,16 @@ fn helpers() {
     assert!(is_disc_folder("CD2") && is_disc_folder("Disc 1") && !is_disc_folder("CD Box"));
     assert_eq!(parse_folder("Radiohead - OK Computer (1997) [FLAC]"), (Some("Radiohead".into()), "OK Computer".into()));
     assert_eq!(parse_folder("Dummy"), (None, "Dummy".into()));
-    assert_eq!(album_dir(Path::new(r"C:\a\Album\CD1\01.flac")), PathBuf::from(r"C:\a\Album"));
-    assert!(within(Path::new(r"C:\Music"), Path::new(r"c:\music\x")) && !within(Path::new(r"C:\Music"), Path::new(r"C:\Musical")));
+    #[cfg(windows)]
+    {
+        assert_eq!(album_dir(Path::new(r"C:\a\Album\CD1\01.flac")), PathBuf::from(r"C:\a\Album"));
+        assert!(within(Path::new(r"C:\Music"), Path::new(r"c:\music\x")) && !within(Path::new(r"C:\Music"), Path::new(r"C:\Musical")));
+    }
+    #[cfg(not(windows))]
+    {
+        assert_eq!(album_dir(Path::new("/a/Album/CD1/01.flac")), PathBuf::from("/a/Album"));
+        assert!(within(Path::new("/Music"), Path::new("/Music/x")) && !within(Path::new("/Music"), Path::new("/Musical")));
+    }
 }
 
 /// Untagged download matched with the recorded MusicBrainz responses.

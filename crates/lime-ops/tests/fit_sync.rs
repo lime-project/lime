@@ -13,6 +13,11 @@ use lime_tags::TagEdit;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// This system has an AAC encoder (Windows, macOS; not Linux yet).
+fn has_aac() -> bool {
+    !lime_encode::aac_bitrates().is_empty()
+}
+
 const GUID: [u8; 8] = [0x00, 0x0A, 0x27, 0x00, 0x1A, 0x2B, 0x3C, 0x4D];
 const SECS: usize = 8;
 
@@ -183,9 +188,15 @@ fn ipod_classic_end_to_end() {
     assert!(rep.failed.is_empty(), "{:?}", rep.failed);
     assert!(rep.wrote_db && !rep.cancelled);
     let s = &fp.plan.summary;
-    assert!(s.songs >= 5 && s.songs <= 9, "{s}");
     let tiers: std::collections::HashSet<Tier> = fp.plan.items.iter().map(|i| i.tier).filter(|t| *t != Tier::Excluded).collect();
-    assert!(tiers.len() >= 2 || s.songs == 9, "a mix of tiers: {tiers:?}");
+    if has_aac() {
+        assert!(s.songs >= 5 && s.songs <= 9, "{s}");
+        assert!(tiers.len() >= 2 || s.songs == 9, "a mix of tiers: {tiers:?}");
+    } else {
+        // No AAC encoder on this system (Linux for now): lossless only.
+        assert!(s.songs >= 1, "{s}");
+        assert!(tiers.iter().all(|t| *t == Tier::Alac), "{tiers:?}");
+    }
     assert_eq!(rep.added, rep.written.len());
 
     let db = check_device(&dev);
@@ -317,6 +328,9 @@ fn folder_end_to_end() {
     assert_eq!(flacs, 9);
     // Switching the same folder to "lossy" re-encodes nothing that is
     // already lossy and replaces the FLAC copies.
+    if !has_aac() {
+        return; // "lossy" needs an AAC encoder
+    }
     let lossy = SyncSettings { folder_format: "lossy".into(), ..uni };
     let prep = tiny(fit::prepare(&env.db, &dest2).unwrap());
     let (fp4, rep4) = sync(&mut env, prep, &lossy, None);

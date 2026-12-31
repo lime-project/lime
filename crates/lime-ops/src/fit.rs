@@ -695,7 +695,7 @@ pub fn worker_count(workers: usize) -> usize {
     }
 }
 
-/// Open the default transcode cache (`%LOCALAPPDATA%\Lime\transcode`, 20 GB).
+/// Open the default transcode cache (`transcode` in Lime's cache folder, 20 GB).
 pub fn default_cache() -> Result<TranscodeCache> {
     Ok(TranscodeCache::open_default(20_000_000_000)?)
 }

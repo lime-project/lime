@@ -98,11 +98,19 @@ fn ipod_hostile_locations_and_orphans() {
     let v2 = victim(&base.join("Documents/unc-victim.docx"));
     let orphan = victim(&dev.music_dir().join("F00/ABCD.mp3"));
     let abs = std::path::absolute(&v2).unwrap().to_string_lossy().to_string();
-    let (drive, rest) = abs.split_once(":\\").unwrap();
+    // An absolute path off the device: a UNC share on Windows, a rooted
+    // path elsewhere (":" is the iPod separator, so "::" starts at "/").
+    #[cfg(windows)]
+    let outside = {
+        let (drive, rest) = abs.split_once(":\\").unwrap();
+        format!(":\\\\localhost\\{drive}$\\{rest}")
+    };
+    #[cfg(not(windows))]
+    let outside = format!(":{}", abs.replace('/', ":"));
     let mut db0 = lime_ipod::DeviceDb::new("iPod");
     for (n, loc) in [
         (1u64, ":..:Documents:ipod-victim.docx".to_string()),
-        (2, format!(":\\\\localhost\\{drive}$\\{rest}")),
+        (2, outside),
         (3, ":iPod_Control:Music:F00:ABCD.mp3".to_string()),
     ] {
         let mut tr = lime_ipod::Track { dbid: lime_ops::ext_ids::LOCAL_KEY_PREFIX | n, ..Default::default() };

@@ -91,9 +91,24 @@ pub fn feed_url_from(channel: &str, env_override: Option<String>, dev: bool) -> 
     }
 }
 
-/// `%LOCALAPPDATA%\Lime` (caches, downloads, logs).
+/// The cache folder (downloads, logs). Same folder as
+/// `lime_db::paths::local_dir` (this crate stays free of the database):
+/// `%LOCALAPPDATA%\Lime`, `~/Library/Caches/Lime` on macOS,
+/// `$XDG_CACHE_HOME/lime` elsewhere.
 pub fn local_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|a| PathBuf::from(a).join("Lime"))
+    #[cfg(windows)]
+    {
+        std::env::var_os("LOCALAPPDATA").map(|a| PathBuf::from(a).join("Lime"))
+    }
+    #[cfg(not(windows))]
+    {
+        let home = || std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+        if cfg!(target_os = "macos") {
+            return home().map(|h| h.join("Library/Caches/Lime"));
+        }
+        let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).or_else(|| home().map(|h| h.join(".cache")))?;
+        Some(base.join("lime"))
+    }
 }
 
 /// Where downloaded setups are kept until installed.

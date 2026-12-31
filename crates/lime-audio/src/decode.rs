@@ -13,7 +13,7 @@ use rubato::{FftFixedIn, Resampler};
 use std::fs::File;
 use std::path::Path;
 use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{Decoder, DecoderOptions};
+use symphonia::core::codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error as SymError;
 use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo};
 use symphonia::core::io::MediaSourceStream;
@@ -106,10 +106,19 @@ impl Source {
         if smpb.is_none() {
             smpb = find_smpb(format.metadata().current());
         }
-        let track = format.default_track().ok_or_else(|| "no audio track".to_string())?;
+        // The first audio track there is a decoder for. Not the container's
+        // default track: in a music video (MP4 / M4V / MOV) that is the
+        // video, and its audio comes second.
+        let codecs = symphonia::default::get_codecs();
+        let track = format
+            .tracks()
+            .iter()
+            .find(|t| t.codec_params.codec != CODEC_TYPE_NULL && t.codec_params.sample_rate.is_some() && codecs.get_codec(t.codec_params.codec).is_some())
+            .or_else(|| format.default_track())
+            .ok_or_else(|| "no audio track".to_string())?;
         let params = track.codec_params.clone();
         let track_id = track.id;
-        let decoder = symphonia::default::get_codecs()
+        let decoder = codecs
             .make(&params, &DecoderOptions::default())
             .map_err(|e| format!("Unsupported codec ({e})"))?;
         let rate = params.sample_rate.ok_or("unknown sample rate")?;

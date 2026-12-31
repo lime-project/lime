@@ -9,8 +9,11 @@
 use std::path::Path;
 use std::process::Command;
 
-/// Target the notices are generated for (the only shipped platform).
+/// Target the Windows package's notices are generated for.
 pub const TARGET: &str = "x86_64-pc-windows-msvc";
+
+/// Targets the cross-platform app ships for (notices are checked for each).
+pub const TARGETS: [&str; 5] = [TARGET, "aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"];
 
 /// Header line of [`third_party_notices`].
 pub const HEADER: &str = "Lime includes the following open-source components (Rust crates).\r\nEach is used under the license shown. The full license texts and notices follow this list in THIRD-PARTY-NOTICES.txt.\r\n\r\n";
@@ -29,6 +32,12 @@ describe compatibility.";
 
 /// Mozilla Public License 2.0 text, for MPL crates that do not ship it.
 const MPL_2_0: &str = include_str!("../licenses/MPL-2.0.txt");
+
+/// Apache License 2.0 text, for Apache crates that do not ship it.
+const APACHE_2_0: &str = include_str!("../licenses/Apache-2.0.txt");
+
+/// Boost Software License 1.0 text, for BSL crates that do not ship it.
+const BSL_1_0: &str = include_str!("../licenses/BSL-1.0.txt");
 
 /// MIT license text (after the copyright line), for MIT-licensed crates
 /// that do not ship a license file.
@@ -155,9 +164,14 @@ fn spdx_atom(t: &[&str], i: &mut usize) -> Option<bool> {
 /// (`cargo metadata` for [`TARGET`], registry and git packages only).
 /// `cargo` is the cargo binary (`$CARGO` in build scripts).
 pub fn third_party_notices(root: &Path, cargo: &str) -> String {
+    third_party_notices_for(root, cargo, TARGET)
+}
+
+/// [`third_party_notices`] for another target triple.
+pub fn third_party_notices_for(root: &Path, cargo: &str, target: &str) -> String {
     let o = Command::new(cargo)
         .current_dir(root)
-        .args(["metadata", "--format-version", "1", "--offline", "--filter-platform", TARGET])
+        .args(["metadata", "--format-version", "1", "--offline", "--filter-platform", target])
         .output();
     match o {
         Ok(o) if o.status.success() => notices_from_metadata(&o.stdout),
@@ -198,9 +212,15 @@ pub fn notices_from_metadata(json: &[u8]) -> String {
 /// text to accompany binary copies, Apache-2.0 also any NOTICE file, and
 /// MPL-2.0 a statement of where the source code is available.
 pub fn third_party_notices_full(root: &Path, cargo: &str) -> String {
+    third_party_notices_full_for(root, cargo, TARGET)
+}
+
+/// [`third_party_notices_full`] for another target triple (the macOS and
+/// Linux builds link different crates).
+pub fn third_party_notices_full_for(root: &Path, cargo: &str, target: &str) -> String {
     let o = Command::new(cargo)
         .current_dir(root)
-        .args(["metadata", "--format-version", "1", "--offline", "--filter-platform", TARGET])
+        .args(["metadata", "--format-version", "1", "--offline", "--filter-platform", target])
         .output();
     match o {
         Ok(o) if o.status.success() => {
@@ -269,6 +289,10 @@ pub fn license_texts_from_metadata(json: &[u8]) -> String {
                 let authors: Vec<&str> = p["authors"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).collect();
                 let holder = if authors.is_empty() { format!("the {name} authors") } else { authors.join(", ") };
                 add(format!("MIT License\n\nCopyright (c) {holder}\n\n{MIT_BODY}"), format!("{name} {version} (MIT, standard text)"));
+            } else if license.contains("Apache-2.0") {
+                add(APACHE_2_0.to_string(), format!("{name} {version} (Apache-2.0, standard text)"));
+            } else if license.contains("BSL-1.0") {
+                add(BSL_1_0.to_string(), format!("{name} {version} (BSL-1.0, standard text)"));
             } else {
                 add(format!("License: {license}. See {repo}"), format!("{name} {version}"));
             }
@@ -382,26 +406,28 @@ mod tests {
     fn workspace_notices_are_complete() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-        let o = Command::new(&cargo)
-            .current_dir(&root)
-            .args(["metadata", "--format-version", "1", "--offline", "--filter-platform", TARGET])
-            .output()
-            .unwrap();
-        if !o.status.success() {
-            return; // no offline metadata (fresh machine): nothing to check
-        }
-        let texts = license_texts_from_metadata(&o.stdout);
-        let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
         let mut bad = Vec::new();
-        for p in v["packages"].as_array().unwrap() {
-            let (n, ver, lic) = (p["name"].as_str().unwrap(), p["version"].as_str().unwrap(), p["license"].as_str().unwrap_or(""));
-            if p["source"].is_null() {
-                assert_eq!(lic, LIME_LICENSE, "workspace crate {n} must inherit license.workspace");
-                continue;
+        for target in TARGETS {
+            let o = Command::new(&cargo)
+                .current_dir(&root)
+                .args(["metadata", "--format-version", "1", "--offline", "--filter-platform", target])
+                .output()
+                .unwrap();
+            if !o.status.success() {
+                continue; // no offline metadata (fresh machine): nothing to check
             }
-            assert!(texts.contains(&format!("{n} {ver} (")) || texts.contains(&format!("{n} {ver},")), "no license text for {n} {ver}");
-            if !gpl3_compatible(lic) {
-                bad.push(format!("{n} {ver}: {lic:?}"));
+            let texts = license_texts_from_metadata(&o.stdout);
+            let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+            for p in v["packages"].as_array().unwrap() {
+                let (n, ver, lic) = (p["name"].as_str().unwrap(), p["version"].as_str().unwrap(), p["license"].as_str().unwrap_or(""));
+                if p["source"].is_null() {
+                    assert_eq!(lic, LIME_LICENSE, "workspace crate {n} must inherit license.workspace");
+                    continue;
+                }
+                assert!(texts.contains(&format!("{n} {ver} (")) || texts.contains(&format!("{n} {ver},")), "{target}: no license text for {n} {ver}");
+                if !gpl3_compatible(lic) {
+                    bad.push(format!("{target}: {n} {ver}: {lic:?}"));
+                }
             }
         }
         assert!(bad.is_empty(), "dependencies whose license is not known to be GPL-3.0 compatible: {bad:#?}");

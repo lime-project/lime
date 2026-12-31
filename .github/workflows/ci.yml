@@ -35,17 +35,26 @@ env:
   # `cargo check -p <crate> --all-targets --target ...`).
   PORTABLE: >-
     -p lime-art
+    -p lime-audio
+    -p lime-db
     -p lime-encode
+    -p lime-fit
     -p lime-ipod
     -p lime-libxml
+    -p lime-ops
     -p lime-organize
     -p lime-pack
+    -p lime-rip
     -p lime-safefs
+    -p lime-scan
     -p lime-search
     -p lime-slsk
+    -p lime-smart
     -p lime-sync
     -p lime-tags
     -p lime-titleformat
+    -p lime-ui
+    -p lime-app
     -p lime-update
 
 jobs:
@@ -82,6 +91,9 @@ jobs:
           persist-credentials: false
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
+      - name: System libraries (Linux audio)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: portable
@@ -99,7 +111,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        crate: [lime, lime-audio, lime-db, lime-fit, lime-ops, lime-rip, lime-scan, lime-setup, lime-smart]
+        # lime-setup is the Windows installer and stays Windows-only; lime
+        # is the Win32 app, replaced by the cross-platform UI (see the plan).
+        crate: [lime, lime-setup]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

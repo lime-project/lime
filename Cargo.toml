@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2021"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 license = "GPL-3.0-only"
 # Project addresses: the ONE place to set them before a release (see
 # RELEASING.md). `repository` is the contact URL in the User-Agent of online
@@ -30,6 +30,21 @@ overflow-checks = true
 
 [profile.release.package.lime-tags]
 overflow-checks = true
+
+# Dev builds: the 2D rasterizer and text shaping optimized (unoptimized
+# tiny-skia takes ~0.5 s to repaint the LCD, so animations crawl); Lime's own
+# crates stay fully debuggable.
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+
+[profile.dev.package.swash]
+opt-level = 3
+
+[profile.dev.package.cosmic-text]
+opt-level = 3
 
 # Shipping profile used by lime-pack: smaller, faster binaries (slow to
 # build, so day-to-day `--release` builds stay incremental). Panics still

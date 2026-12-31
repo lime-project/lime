@@ -36,10 +36,90 @@ pub const AUDIO_EXTENSIONS: &[&str] = &[
     "mp3", "m4a", "m4b", "mp4", "aac", "flac", "ogg", "oga", "opus", "wav", "aif", "aiff", "ape", "wv", "mpc", "spx",
 ];
 
+/// An audio extension (cheap; see [`is_audio_file`] for what the library
+/// lists).
 pub fn is_audio_path(p: &Path) -> bool {
     p.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| AUDIO_EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)))
+}
+
+/// An audio file the library should list: an audio extension and, for
+/// `.mp4`, no video track (music videos are not shown).
+pub fn is_audio_file(p: &Path) -> bool {
+    is_audio_path(p) && !has_video_track(p)
+}
+
+/// True for an MP4-family file (`.mp4`, `.m4v`, `.mov`) with a video track:
+/// a music video or film. Reads only the track headers (the `moov` box).
+/// Other files, and files that cannot be read, are not video.
+pub fn has_video_track(p: &Path) -> bool {
+    let is_mp4 = p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["mp4", "m4v", "mov"].iter().any(|x| x.eq_ignore_ascii_case(e)));
+    is_mp4 && mp4_has_video(p).unwrap_or(false)
+}
+
+fn mp4_has_video(p: &Path) -> std::io::Result<bool> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(p)?;
+    let len = f.metadata()?.len();
+    let mut pos = 0u64;
+    // Top-level boxes until `moov` (often at the end of the file).
+    while pos + 8 <= len {
+        f.seek(SeekFrom::Start(pos))?;
+        let mut h = [0u8; 16];
+        f.read_exact(&mut h[..8])?;
+        let mut size = u32::from_be_bytes([h[0], h[1], h[2], h[3]]) as u64;
+        let kind = [h[4], h[5], h[6], h[7]];
+        let mut header = 8u64;
+        if size == 1 {
+            f.read_exact(&mut h[8..16])?;
+            size = u64::from_be_bytes(h[8..16].try_into().unwrap());
+            header = 16;
+        } else if size == 0 {
+            size = len - pos;
+        }
+        if size < header {
+            return Ok(false);
+        }
+        if &kind == b"moov" {
+            // Track headers are small; refuse absurd sizes.
+            let body = size - header;
+            if body > 64 << 20 {
+                return Ok(false);
+            }
+            let mut buf = vec![0u8; body as usize];
+            f.read_exact(&mut buf)?;
+            return Ok(boxes_have_video(&buf, 0));
+        }
+        pos += size;
+    }
+    Ok(false)
+}
+
+/// Walk `moov` > `trak` > `mdia` > `hdlr` for a `vide` handler.
+fn boxes_have_video(buf: &[u8], depth: u8) -> bool {
+    let mut i = 0usize;
+    while i + 8 <= buf.len() && depth < 4 {
+        let size = u32::from_be_bytes([buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]) as usize;
+        let kind = &buf[i + 4..i + 8];
+        let (size, header) = match size {
+            0 => (buf.len() - i, 8),
+            1 if i + 16 <= buf.len() => (u64::from_be_bytes(buf[i + 8..i + 16].try_into().unwrap()) as usize, 16),
+            n => (n, 8),
+        };
+        if size < header || i + size > buf.len() {
+            return false;
+        }
+        let body = &buf[i + header..i + size];
+        match kind {
+            b"trak" | b"mdia" if boxes_have_video(body, depth + 1) => return true,
+            // hdlr: version/flags (4), pre_defined (4), handler type (4).
+            b"hdlr" if body.len() >= 12 && &body[8..12] == b"vide" => return true,
+            _ => {}
+        }
+        i += size;
+    }
+    false
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -314,3 +394,53 @@ fn codec_name(t: FileType) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod video_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn bx(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut v = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        v.extend_from_slice(kind);
+        v.extend_from_slice(body);
+        v
+    }
+
+    fn trak(handler: &[u8; 4]) -> Vec<u8> {
+        let mut h = vec![0u8; 8];
+        h.extend_from_slice(handler);
+        h.extend_from_slice(&[0u8; 12]);
+        bx(b"trak", &bx(b"mdia", &[bx(b"mdhd", &[0u8; 24]), bx(b"hdlr", &h)].concat()))
+    }
+
+    fn file(dir: &Path, name: &str, moov_tracks: &[Vec<u8>], moov_last: bool) -> PathBuf {
+        let ftyp = bx(b"ftyp", b"isom\0\0\0\0isommp42");
+        let mdat = bx(b"mdat", &[0u8; 64]);
+        let moov = bx(b"moov", &[bx(b"mvhd", &[0u8; 100]), moov_tracks.concat()].concat());
+        let data = if moov_last { [ftyp, mdat, moov].concat() } else { [ftyp, moov, mdat].concat() };
+        let p = dir.join(name);
+        std::fs::write(&p, data).unwrap();
+        p
+    }
+
+    #[test]
+    fn music_videos_are_not_audio_files() {
+        let d = tempfile::tempdir().unwrap();
+        // Video first, then audio (a typical music video), moov at the end.
+        let v = file(d.path(), "clip.mp4", &[trak(b"vide"), trak(b"soun")], true);
+        assert!(has_video_track(&v) && !is_audio_file(&v));
+        // Audio-only MP4 (moov first) is music.
+        let a = file(d.path(), "song.mp4", &[trak(b"soun")], false);
+        assert!(!has_video_track(&a) && is_audio_file(&a));
+        // Audio with a chapter text track is music too.
+        let c = file(d.path(), "book.mp4", &[trak(b"soun"), trak(b"text")], true);
+        assert!(is_audio_file(&c));
+        // Not MP4, or unreadable: not video.
+        assert!(!has_video_track(Path::new("song.flac")));
+        assert!(!has_video_track(&d.path().join("missing.mp4")));
+        let junk = d.path().join("junk.mp4");
+        std::fs::write(&junk, b"\x00\x00\x00\x02moov").unwrap();
+        assert!(!has_video_track(&junk));
+    }
+}

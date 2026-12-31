@@ -95,9 +95,23 @@ fn is_shard_name(name: &str) -> bool {
 }
 
 impl ArtCache {
-    /// `%LOCALAPPDATA%\Lime\art` (not created here).
+    /// `art` in Lime's cache folder (not created here): `%LOCALAPPDATA%\Lime`
+    /// on Windows, `~/Library/Caches/Lime` on macOS, `$XDG_CACHE_HOME/lime`
+    /// elsewhere (the same folder as `lime_db::paths::local_dir`).
     pub fn default_dir() -> Option<PathBuf> {
-        std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lime").join("art"))
+        #[cfg(windows)]
+        {
+            std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lime").join("art"))
+        }
+        #[cfg(not(windows))]
+        {
+            let home = || std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+            if cfg!(target_os = "macos") {
+                return home().map(|h| h.join("Library/Caches/Lime/art"));
+            }
+            let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).or_else(|| home().map(|h| h.join(".cache")))?;
+            Some(base.join("lime").join("art"))
+        }
     }
 
     /// Open (creating if needed) a cache rooted at `dir`.

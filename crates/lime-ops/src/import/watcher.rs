@@ -46,6 +46,17 @@ pub fn unit_of(root: &Path, p: &Path) -> Option<PathBuf> {
     Some(root.join(first.as_os_str()))
 }
 
+/// The root with symlinks resolved, when that differs from the root as
+/// given. macOS reports events under the real path (`/private/var/...` for
+/// `/var/...`); those are mapped back to the root Lime was given. Windows
+/// paths are left alone (`canonicalize` adds a `\\?\` prefix there).
+fn resolved(root: &Path) -> Option<PathBuf> {
+    if cfg!(windows) {
+        return None;
+    }
+    std::fs::canonicalize(root).ok().filter(|c| c != root)
+}
+
 fn relevant(p: &Path) -> bool {
     lime_tags::is_audio_path(p) || is_zip(p) || p.extension().is_none() || is_partial(p)
 }
@@ -104,14 +115,19 @@ impl ImportWatcher {
     /// at start (the import skips files it has already handled).
     pub fn start(roots: &[PathBuf], sweep: bool, on_unit: impl Fn(PathBuf, PathBuf) + Send + 'static) -> notify::Result<ImportWatcher> {
         let (tx, rx) = mpsc::channel::<PathBuf>();
-        let roots_ev = roots.to_vec();
+        let roots_ev: Vec<(PathBuf, Option<PathBuf>)> = roots.iter().map(|r| (r.clone(), resolved(r))).collect();
         let mut watcher = notify::recommended_watcher(move |res: notify::Result<Event>| {
             let Ok(ev) = res else { return };
             if !matches!(ev.kind, EventKind::Create(_) | EventKind::Modify(_)) {
                 return;
             }
             for p in ev.paths {
-                if relevant(&p) && roots_ev.iter().any(|r| within(r, &p)) {
+                if !relevant(&p) {
+                    continue;
+                }
+                if roots_ev.iter().any(|(r, _)| within(r, &p)) {
+                    let _ = tx.send(p);
+                } else if let Some(p) = roots_ev.iter().find_map(|(r, real)| Some(r.join(p.strip_prefix(real.as_ref()?).ok()?))) {
                     let _ = tx.send(p);
                 }
             }

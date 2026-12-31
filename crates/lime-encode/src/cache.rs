@@ -115,9 +115,23 @@ fn claim_dir(dir: &Path, adopt_legacy: bool) -> std::io::Result<()> {
 }
 
 impl TranscodeCache {
-    /// `%LOCALAPPDATA%\Lime\transcode`.
+    /// `transcode` in Lime's cache folder: `%LOCALAPPDATA%\Lime` on
+    /// Windows, `~/Library/Caches/Lime` on macOS, `$XDG_CACHE_HOME/lime`
+    /// elsewhere (the same folder as `lime_db::paths::local_dir`).
     pub fn default_dir() -> Option<PathBuf> {
-        std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lime").join("transcode"))
+        #[cfg(windows)]
+        {
+            std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lime").join("transcode"))
+        }
+        #[cfg(not(windows))]
+        {
+            let home = || std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+            if cfg!(target_os = "macos") {
+                return home().map(|h| h.join("Library/Caches/Lime/transcode"));
+            }
+            let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).or_else(|| home().map(|h| h.join(".cache")))?;
+            Some(base.join("lime").join("transcode"))
+        }
     }
 
     /// Open (creating) a cache in `dir` holding at most `cap_bytes`.
@@ -130,7 +144,7 @@ impl TranscodeCache {
     /// Open the cache in [`TranscodeCache::default_dir`]; a pre-marker
     /// cache there (only cache-shaped files) is adopted.
     pub fn open_default(cap_bytes: u64) -> std::io::Result<Self> {
-        let dir = Self::default_dir().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "LOCALAPPDATA is not set"))?;
+        let dir = Self::default_dir().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no cache folder (LOCALAPPDATA / HOME is not set)"))?;
         Self::open_inner(dir, cap_bytes, true)
     }
 

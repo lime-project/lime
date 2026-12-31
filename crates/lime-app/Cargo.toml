@@ -1,0 +1,63 @@
+[package]
+name = "lime-app"
+description = "Lime, the cross-platform app (macOS, Linux; Windows once it reaches the Win32 build's features), on lime-ui."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+lime-ui = { path = "../lime-ui" }
+lime-db = { path = "../lime-db" }
+lime-audio = { path = "../lime-audio" }
+lime-scan = { path = "../lime-scan" }
+lime-smart = { path = "../lime-smart" }
+lime-art = { path = "../lime-art" }
+# Settings keep the CD import lookup options (portable crate).
+lime-rip = { path = "../lime-rip" }
+# Library operations: loudness analysis, import, smart playlists, sync.
+lime-ops = { path = "../lime-ops" }
+lime-tags = { path = "../lime-tags" }
+# iPod / folder sync.
+lime-ipod = { path = "../lime-ipod" }
+lime-fit = { path = "../lime-fit" }
+lime-encode = { path = "../lime-encode" }
+# About: version, build id.
+lime-update = { path = "../lime-update" }
+# Soulseek screen.
+lime-slsk = { path = "../lime-slsk" }
+lime-search = { path = "../lime-search" }
+# Import review: re-organize after writing tags.
+lime-organize = { path = "../lime-organize" }
+# The Soulseek mock's test pictures (already in the tree through lime-art).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+# The system's media controls: macOS Now Playing, MPRIS on Linux (pure-Rust
+# D-Bus, no libdbus), Windows' media flyout.
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Lime's menus in the macOS menu bar.
+muda = { version = "0.22", default-features = false }
+# The Soulseek password in the login Keychain.
+security-framework = "3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The Soulseek password, encrypted with a private key file (already in the
+# tree through rustls).
+ring = "0.17"
+
+[[bin]]
+name = "lime-app"
+path = "src/main.rs"
+
+[build-dependencies]
+serde_json = "1" # About > Licenses (shared notices generator, see build.rs)
+
+[dev-dependencies]
+# Shader validation in tests (already in the tree through wgpu).
+naga = { version = "30", features = ["wgsl-in"] }

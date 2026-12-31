@@ -344,7 +344,7 @@ fn soundcheck_measured_without_replaygain() {
 
 // -------------------------------------------------------------------- AAC
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn aac_bitrates_match_encoder() {
     let probed = probe_aac_bitrates().unwrap();
@@ -362,7 +362,7 @@ fn aac_bitrates_capped_at_192() {
     assert!(super::supported_aac(&[256, 320]).iter().all(|&k| k <= AAC_MAX_KBPS));
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn read_smpb(path: &Path) -> Gapless {
     use lofty::file::TaggedFileExt;
     let f = lofty::read_from_path(path).unwrap();
@@ -377,7 +377,7 @@ fn read_smpb(path: &Path) -> Gapless {
 
 /// Find the encoder delay: encode a sharp-onset tone and locate it in the
 /// raw decoded stream (no trimming).
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn aac_encoder_delay() {
     let dir = tmpdir();
@@ -418,7 +418,7 @@ fn aac_encoder_delay() {
     assert_eq!(measured, aac::ENCODER_DELAY, "update aac::ENCODER_DELAY");
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn aac_gapless_info_and_length() {
     let dir = tmpdir();
@@ -441,7 +441,7 @@ fn aac_gapless_info_and_length() {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn aac_from_hires_flac() {
     let dir = tmpdir();
@@ -555,7 +555,7 @@ fn copy_profile_returns_source() {
 
 /// The first and last real samples must decode cleanly (no MDCT fade-in
 /// or tail aliasing) — required for seamless gapless joins.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn aac_head_and_tail_clean() {
     let dir = tmpdir();

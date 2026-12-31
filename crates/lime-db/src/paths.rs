@@ -1,8 +1,12 @@
 //! Per-user data locations and the one-time move from the folders used
 //! before the app was renamed (aMuse → Lime).
 //!
-//! * `%APPDATA%\Lime` — library.db, settings.json, miniplayer.json, …
-//! * `%LOCALAPPDATA%\Lime` — caches (album art, transcodes).
+//! * [`roaming_dir`] (`%APPDATA%\Lime` on Windows): library.db,
+//!   settings.json, miniplayer.json and other data to keep.
+//! * [`local_dir`] (`%LOCALAPPDATA%\Lime` on Windows): caches (album art,
+//!   transcodes).
+//!
+//! The move from aMuse only ever happens on Windows.
 //!
 //! [`migrate_legacy`] runs at start-up in the GUI, before
 //! anything opens these folders:
@@ -30,14 +34,46 @@ pub const MARKER: &str = ".migrated-from-aMuse";
 /// Written into the old folder once it has been copied.
 pub const LEGACY_MARKER: &str = "MIGRATED-TO-LIME.txt";
 
-/// `%APPDATA%\Lime`.
+/// Library, settings and other data to keep:
+/// * Windows: `%APPDATA%\Lime`
+/// * macOS: `~/Library/Application Support/Lime`
+/// * Linux and others: `$XDG_DATA_HOME/lime` (`~/.local/share/lime`)
 pub fn roaming_dir() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(APP_DIR))
+    platform_dir(false)
 }
 
-/// `%LOCALAPPDATA%\Lime`.
+/// Caches (album art, transcodes) that can be rebuilt:
+/// * Windows: `%LOCALAPPDATA%\Lime`
+/// * macOS: `~/Library/Caches/Lime`
+/// * Linux and others: `$XDG_CACHE_HOME/lime` (`~/.cache/lime`)
 pub fn local_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|a| PathBuf::from(a).join(APP_DIR))
+    platform_dir(true)
+}
+
+#[cfg(windows)]
+fn platform_dir(cache: bool) -> Option<PathBuf> {
+    let var = if cache { "LOCALAPPDATA" } else { "APPDATA" };
+    std::env::var_os(var).map(|a| PathBuf::from(a).join(APP_DIR))
+}
+
+#[cfg(target_os = "macos")]
+fn platform_dir(cache: bool) -> Option<PathBuf> {
+    let home = home_dir()?;
+    let base = if cache { home.join("Library/Caches") } else { home.join("Library/Application Support") };
+    Some(base.join(APP_DIR))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn platform_dir(cache: bool) -> Option<PathBuf> {
+    let (var, fallback) = if cache { ("XDG_CACHE_HOME", ".cache") } else { ("XDG_DATA_HOME", ".local/share") };
+    // The XDG spec ignores relative values.
+    let base = std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).or_else(|| home_dir().map(|h| h.join(fallback)))?;
+    Some(base.join(APP_DIR.to_lowercase()))
+}
+
+#[cfg(not(windows))]
+fn home_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

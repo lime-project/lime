@@ -79,7 +79,7 @@ docker run --rm \
   -v "$PWD":/src:ro -v lime-cargo:/usr/local/cargo -v lime-target:/w/target \
   -w /w rust:latest bash -c '
     apt-get update -qq && apt-get install -y -qq --no-install-recommends libasound2-dev pkg-config curl file
-    cp -r /src/scripts /src/assets /src/Cargo.toml /src/Cargo.lock /w/; ln -s /src/crates /w/crates
+    cp -r /src/scripts /src/assets /src/Cargo.toml /src/Cargo.lock /w/; ln -s /src/crates /w/crates; ln -s /src/vendor /w/vendor
     cd /w && cargo fetch --locked && bash scripts/linux/appimage.sh'
 # artifact lands in the lime-target volume at target/release/*.AppImage
 docker run --rm -v lime-target:/t rust:latest cp /t/release/Lime-*-*.AppImage /t/  # then `docker cp`, or build on real Linux

@@ -16,7 +16,7 @@ on:
         required: true
         type: string
       run_tests:
-        description: 'Run cargo test --workspace --release first'
+        description: 'Run the workspace tests first'
         required: false
         type: boolean
         default: true
@@ -71,7 +71,8 @@ jobs:
 
       - name: Test
         if: github.event_name == 'push' || inputs.run_tests
-        run: cargo test --workspace --release --locked --no-fail-fast
+        # lime-app is the macOS / Linux app and does not build on Windows yet.
+        run: cargo test --workspace --exclude lime-app --release --locked --no-fail-fast
 
       - name: Build and package (no signing key)
         run: cargo run -p lime-pack --release --locked -- build

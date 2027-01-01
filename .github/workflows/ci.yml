@@ -72,10 +72,12 @@ jobs:
         with:
           shared-key: windows-release
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # lime-app is the macOS / Linux app and does not build on Windows yet
+      # (the Windows app is `lime`); it is covered by the portable job below.
       - name: Build
-        run: cargo build --workspace --release --locked
+        run: cargo build --workspace --exclude lime-app --release --locked
       - name: Test
-        run: cargo test --workspace --release --locked --no-fail-fast
+        run: cargo test --workspace --exclude lime-app --release --locked --no-fail-fast
 
   portable:
     name: Portable crates (${{ matrix.os }})
@@ -150,4 +152,4 @@ jobs:
           shared-key: windows-clippy
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked
+        run: cargo clippy --workspace --exclude lime-app --all-targets --locked

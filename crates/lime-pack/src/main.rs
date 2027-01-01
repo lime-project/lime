@@ -424,6 +424,13 @@ fn remap_config(root: &Path) -> Option<String> {
 pub fn cargo_build(target_dir: &Path, version_override: Option<&str>, dev_feed: bool) -> Res {
     let root = workspace_root();
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    // The license notices (Lime's build script, and THIRD-PARTY-NOTICES.txt
+    // here) come from `cargo metadata --offline`, which needs every package
+    // of the workspace on disk, not only the ones this build compiles.
+    // Without this they silently came out empty.
+    if !Command::new(&cargo).current_dir(&root).args(["fetch", "--locked"]).status()?.success() {
+        return Err("cargo fetch --locked failed".into());
+    }
     let mut c = Command::new(cargo);
     c.current_dir(&root).args(["build", "--profile", "dist", "-p", "lime", "-p", "lime-setup"]);
     if dev_feed {
@@ -462,9 +469,27 @@ fn license_text(root: &Path) -> String {
 
 /// Crate name / version / license / repository of everything we link
 /// (same generator Lime's build script embeds for its Licenses viewer).
-fn third_party_notices(root: &Path) -> String {
+fn third_party_notices(root: &Path) -> Res<String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-    lime_update::notices::third_party_notices_full(root, &cargo)
+    let text = lime_update::notices::third_party_notices_full(root, &cargo);
+    check_notices(&text)?;
+    Ok(text)
+}
+
+/// Shipping Lime without its components' license notices breaks their
+/// licenses. The generator returns just its header when `cargo metadata
+/// --offline` fails (a package of the workspace was never downloaded), so
+/// an empty or near-empty list is an error here, never a result.
+fn check_notices(text: &str) -> Res {
+    let listed = lime_update::notices::parse(text).len();
+    if listed < 50 || !text.contains(lime_update::notices::TEXTS_MARKER) {
+        return Err(format!(
+            "THIRD-PARTY-NOTICES.txt lists only {listed} components: `cargo metadata --offline` could not read the workspace. \
+Run `cargo fetch --locked`, rebuild, and package again."
+        )
+        .into());
+    }
+    Ok(())
 }
 
 fn crlf(s: &str) -> String {
@@ -476,7 +501,7 @@ fn payload_files(bin: &Path, root: &Path) -> Res<Vec<(String, Vec<u8>)>> {
     let mut v = Vec::new();
     v.push(("Lime.exe".into(), std::fs::read(bin.join("Lime.exe")).map_err(|e| format!("Lime.exe: {e}"))?));
     v.push(("LICENSE.txt".into(), crlf(&license_text(root)).into_bytes()));
-    v.push(("THIRD-PARTY-NOTICES.txt".into(), third_party_notices(root).into_bytes()));
+    v.push(("THIRD-PARTY-NOTICES.txt".into(), third_party_notices(root)?.into_bytes()));
     Ok(v)
 }
 
@@ -728,6 +753,20 @@ mod tests {
         assert!(e.contains("DPAPI") && e.contains("export-key"), "{e}");
         assert!(key_file_text(&SigningKey::from_bytes(&[1u8; 32]), "x", false).is_err());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The notices generator returns only its header when `cargo metadata
+    /// --offline` fails; that must stop the packaging, not ship.
+    #[test]
+    fn empty_notices_are_refused() {
+        let e = check_notices(lime_update::notices::HEADER).unwrap_err().to_string();
+        assert!(e.contains("lists only 0 components") && e.contains("cargo fetch --locked"), "{e}");
+        // The real tree (when cargo can read it offline) passes.
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+        let real = lime_update::notices::third_party_notices_full(&workspace_root(), &cargo);
+        if real.len() > lime_update::notices::HEADER.len() {
+            check_notices(&real).unwrap();
+        }
     }
 
     #[test]

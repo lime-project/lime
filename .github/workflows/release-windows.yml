@@ -69,6 +69,12 @@ jobs:
           # Never write the cache from a release build; only CI on main does.
           save-if: false
 
+      # Lime's build script lists every package of the workspace for the
+      # license notices (`cargo metadata --offline`), so all of them have to
+      # be on disk, including those of crates this job does not build.
+      - name: Fetch
+        run: cargo fetch --locked
+
       - name: Test
         if: github.event_name == 'push' || inputs.run_tests
         # lime-app is the macOS / Linux app and does not build on Windows yet.

@@ -1,21 +1,27 @@
 {
   "$comment": "Updated at release time by `npm run release:import -- <dist folder>` (see README). sha256/size are null until the real, release-key-signed build is published; the page then shows placeholders instead of checksums.",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "channel": "alpha",
-  "date": "2026-11-28",
+  "date": "2027-01-01",
   "published": true,
   "files": [
     {
       "kind": "setup",
-      "name": "LimeSetup-0.1.0-alpha.2.exe",
-      "size": 11913928,
-      "sha256": "c79a4ee09844871a4140ebfca1f4d6df766f459dd081033f0b078023207f5c91"
+      "name": "LimeSetup-0.1.0-alpha.3.exe",
+      "size": 11948963,
+      "sha256": "ca037abd82ebd3080f79fc7c97ffe43ef53491fbe4245c8d9964a9b1a2500329"
     },
     {
       "kind": "portable",
-      "name": "Lime-0.1.0-alpha.2-portable.zip",
-      "size": 10490719,
-      "sha256": "53ceddb409fb83da5cadf2ca8d8ac96a80c1fb39379b29a0c57cd322d7f1c4c5"
+      "name": "Lime-0.1.0-alpha.3-portable.zip",
+      "size": 10527292,
+      "sha256": "0b763c9b2ad46629024c2df3093f1b19b8b0fce8754b3cef5b976d80d92061c1"
+    },
+    {
+      "kind": "dmg",
+      "name": "Lime-0.1.0-alpha.3.dmg",
+      "size": 14236429,
+      "sha256": "fdeaf14fa03875b35ddf6db06e65a1ed84d9fe4b8cc331dc735004a8019fd1e8"
     }
   ]
 }

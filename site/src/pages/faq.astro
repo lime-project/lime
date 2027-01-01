@@ -5,7 +5,7 @@ import { REPO_URL, NEW_ISSUE_URL } from '../config';
 
 const faqs: { id: string; q: string; a: string }[] = [
   { id: 'free', q: 'Is Lime free?', a: `Yes. No ads, no account, no paid tier. Lime is free software under the GNU GPL v3, and the source code is on <a href="${REPO_URL}" rel="noopener">GitHub</a>.` },
-  { id: 'windows', q: 'Which Windows versions does it run on?', a: 'Windows 10 and 11, 64-bit. There is no 32-bit, ARM, macOS or Linux version.' },
+  { id: 'windows', q: 'Which Windows versions does it run on?', a: 'Windows 10 and 11, 64-bit. There is no 32-bit or ARM version. Lime also runs on Macs with Apple silicon (macOS 11 or later); a Linux version is on the way.' },
   { id: 'files', q: 'Will Lime change or move my music files?', a: 'Not unless you ask. Scanning only reads. Lime writes to a file when you edit its tags or artwork, and moves files only when you use Organize (which can be undone) or a watch folder set to "move".' },
   { id: 'smartscreen', q: 'Why does Windows warn me about the installer?', a: `Alpha builds aren't code-signed yet. <a href="${url('/download/#verify')}">Check the SHA-256 checksum</a>, then click <strong>More info</strong> and <strong>Run anyway</strong>.` },
   { id: 'portable', q: 'Can I use Lime without installing it?', a: `Yes: download the <a href="${url('/download/#dl-portable')}">portable zip</a>, unzip it anywhere and run <code>Lime.exe</code>. It still keeps its library and settings in your user profile, and it tells you about updates instead of installing them.` },

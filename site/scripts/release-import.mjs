@@ -1,11 +1,14 @@
 // Imports a packaged release into the website:
-//   npm run release:import -- ..\dist\0.1.0-alpha.1 [--date 2026-11-27] [--publish]
+//   npm run release:import -- ..\dist\0.1.0-alpha.1 [--date 2026-11-27] [--publish] [--dmg <Lime-x.dmg>]
 //
 // * reads SHA256SUMS.txt and file sizes -> src/data/release.json
 // * copies the signed feed (alpha.json / <channel>.json) -> public/updates/
+// * --dmg adds the macOS disk image (built and signed on a Mac, so it is not
+//   in the Windows build's SHA256SUMS.txt): its size and SHA-256 are computed here
 // Without --publish the checksums are written but the Download page keeps
 // showing them as "not yet published" (use this for dry runs / dev builds).
 import { readFileSync, writeFileSync, statSync, copyFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +32,11 @@ const pick = (re, kind) => {
   return { kind, name: f.name, size: statSync(path.join(dir, f.name)).size, sha256: f.sha256 };
 };
 const files = [pick(/^LimeSetup-.*\.exe$/i, 'setup'), pick(/-portable\.zip$/i, 'portable')];
+const dmg = opt('--dmg');
+if (dmg) {
+  const bytes = readFileSync(dmg);
+  files.push({ kind: 'dmg', name: path.basename(dmg), size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
+}
 const channel = version.includes('-') ? version.split('-')[1].split('.')[0] : 'stable';
 const out = path.join(site, 'src', 'data', 'release.json');
 const prev = JSON.parse(readFileSync(out, 'utf8'));

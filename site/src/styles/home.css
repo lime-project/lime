@@ -1,0 +1,197 @@
+/* Homepage, "Burned CD": things on a desk, lit from the top left.
+   Standalone; shares nothing with global.css. */
+
+@font-face { font-family: Marker; src: url('../assets/fonts/covered-by-your-grace.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  --desk: #c9d6d8;
+  --ink: #14181a;
+  --lime: #a8f01c;
+  --print: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif;
+  --marker: Marker, 'Marker Felt', 'Comic Sans MS', cursive;
+  --lift: 0 1px 1px rgba(20, 40, 46, .3), 5px 9px 14px rgba(20, 40, 46, .26), 14px 26px 44px rgba(20, 40, 46, .22);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+main { overflow-x: clip; }
+body { margin: 0; color: var(--ink); font: 17px/1.5 var(--print);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .2 0 0 0 0 .22 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(118deg, #e6eeee, #cbd8da 700px, #bccbce 1500px) no-repeat, #bccbce; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { background: var(--lime); }
+:focus-visible { outline: 3px solid #1636c4; outline-offset: 3px; }
+h1, h2, p, ol, dl, dd { margin: 0; }
+h2 { font: 400 58px/.95 var(--marker); -webkit-text-stroke: 1px; text-wrap: balance; }
+.skip { position: absolute; top: -60px; left: 8px; z-index: 9; padding: 8px 12px; background: var(--lime); }
+.skip:focus { top: 8px; }
+
+header { position: relative; z-index: 5; display: flex; justify-content: flex-end; align-items: center; gap: 28px; width: min(1320px, 100% - 48px); margin: 0 auto; padding: 18px 0; font-size: 15px; }
+header nav { display: flex; gap: 24px; }
+header a { text-decoration: none; }
+header nav a:hover { background: none; text-decoration: underline; }
+.home { flex: none; display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: bold; font-size: 20px; }
+.home:hover { background: none; }
+
+/* --------------------------------------------- things lying on the desk ---- */
+
+/* Glossy photo print with a white border. */
+.print { position: relative; padding: 14px; background: #fdfefe; box-shadow: var(--lift); }
+.print img { width: 100%; }
+.print::after { content: ''; position: absolute; inset: 14px; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 32%, transparent 32.2%); }
+.tape { position: absolute; z-index: 2; width: 128px; height: 34px; background: linear-gradient(90deg, rgba(255, 255, 255, .22), rgba(240, 240, 214, .5) 12% 88%, rgba(255, 255, 255, .22)); box-shadow: 0 1px 2px rgba(20, 40, 46, .22); clip-path: polygon(0 0, 2% 12%, 0 25%, 2% 38%, 0 50%, 2% 62%, 0 75%, 2% 88%, 0 100%, 100% 100%, 98% 88%, 100% 75%, 98% 62%, 100% 50%, 98% 38%, 100% 25%, 98% 12%, 100% 0); }
+
+/* Price-gun sticker: the one lime thing you can press. */
+.sticker { display: inline-block; padding: 17px 30px 18px; border-radius: 7px; font: bold 24px/1.1 var(--print); letter-spacing: -.02em; color: var(--ink); text-decoration: none; background: linear-gradient(160deg, #c8ff58, var(--lime) 45%, #97de12); box-shadow: 0 1px 0 #6c9f0c, 0 2px 3px rgba(20, 40, 46, .4), 4px 8px 14px rgba(20, 40, 46, .25); transform: rotate(-1.6deg); }
+.sticker:hover { background: linear-gradient(160deg, #dcff92, #bcff3c 45%, #a8f01c); transform: rotate(0); }
+.sticker:active { box-shadow: 0 1px 1px rgba(20, 40, 46, .5); }
+
+/* ---------------------------------------------------------------- hero ---- */
+
+.hero { position: relative; width: min(1320px, 100% - 48px); height: 850px; margin: 0 auto; }
+.disc { position: absolute; left: -90px; top: 0; width: 790px; height: 790px; transform: rotate(-7deg); }
+.disc img { width: 100%; border-radius: 50%; filter: drop-shadow(0 1px 1px rgba(20, 40, 46, .5)) drop-shadow(9px 16px 16px rgba(20, 40, 46, .34)); }
+.disc h1 { position: absolute; inset: 0; font: 400 104px/.92 var(--marker); text-align: center; -webkit-text-stroke: 2.4px; color: #15181c; }
+.disc h1 span { position: absolute; left: 0; right: 0; white-space: nowrap; }
+.disc h1 span:nth-child(1) { top: 128px; font-size: 138px; transform: rotate(1.5deg); }
+.disc h1 span:nth-child(2) { top: 528px; font-size: 92px; }
+.disc h1 span:nth-child(3) { top: 612px; font-size: 106px; transform: rotate(-1.5deg); }
+.disc-brand, .disc-size { position: absolute; top: 366px; font-size: 14px; line-height: 1.3; color: #4c585b; }
+.disc-brand { left: 86px; } .disc-size { right: 86px; text-align: right; }
+.disc-brand b { font-size: 25px; letter-spacing: -.03em; }
+.print-app { position: absolute; left: 520px; top: 8px; width: 900px; transform: rotate(2.2deg); }
+.tape-a { right: 60px; top: -18px; transform: rotate(3deg); }
+.tape-b { right: -50px; bottom: 40px; transform: rotate(-52deg); }
+.pitch { position: absolute; left: 720px; top: 660px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px 24px; width: 560px; }
+.pitch p { grid-column: 1 / -1; font-size: 19px; line-height: 1.45; }
+.ver { font: 30px/1 var(--marker); color: #1636c4; }
+
+/* --------------------------------------------------- jewel case inlay ---- */
+
+.inlay { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; width: min(1180px, 100% - 48px); margin: 70px auto 0; box-shadow: var(--lift); transform: rotate(.5deg); background: var(--lime); }
+.spine { display: flex; justify-content: space-between; gap: 30px; writing-mode: vertical-rl; padding: 24px 0; line-height: 44px; font-size: 15px; white-space: nowrap; background: #9ae312; border-right: 1px solid rgba(20, 40, 0, .3); box-shadow: inset -7px 0 8px -6px rgba(20, 50, 0, .4); }
+.spine-r { border: 0; border-left: 1px solid rgba(20, 40, 0, .3); box-shadow: inset 7px 0 8px -6px rgba(20, 50, 0, .4); }
+.spine:first-child { transform: rotate(180deg); border: 0; border-left: 1px solid rgba(20, 40, 0, .3); box-shadow: inset 7px 0 8px -6px rgba(20, 50, 0, .4); }
+.spine b { font-size: 21px; }
+.card { position: relative; overflow: hidden; padding: 54px 60px 44px; }
+.card-art { position: absolute; right: -190px; top: -150px; width: 620px; max-width: none; }
+.card h2 { font: bold 64px/1 var(--print); letter-spacing: -.055em; -webkit-text-stroke: 0; }
+.card ol { width: 62%; margin: 34px 0 0; padding: 0; list-style: none; counter-reset: t; }
+.card li { counter-increment: t; display: grid; grid-template-columns: 40px 1fr; padding: 7px 0; line-height: 1.35; }
+.card li::before { content: counter(t); grid-row: span 2; font-size: 21px; }
+.card li a { justify-self: start; font-weight: bold; font-size: 21px; letter-spacing: -.02em; text-decoration: none; }
+.card li a:hover { background: var(--ink); color: var(--lime); }
+.card li span { font-size: 15px; }
+.small-print { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 40px; padding-top: 20px; border-top: 2px solid var(--ink); font-size: 14px; line-height: 1.45; }
+.small-print a:hover { background: var(--ink); color: var(--lime); }
+
+/* ------------------------------------------------------------- ripping ---- */
+
+.ripping { position: relative; display: flex; align-items: flex-start; width: min(1240px, 100% - 48px); margin: 120px auto 0; }
+/* A page torn from a ruled notebook. */
+.note { position: relative; z-index: 2; flex: 0 0 470px; padding: 50px 34px 40px 74px; font: 29px/34px var(--marker); color: #1b2c8c; transform: rotate(-2deg); box-shadow: var(--lift);
+  background: linear-gradient(90deg, transparent 55px, #e88b8b 55px 57px, transparent 57px), repeating-linear-gradient(#fdfefb 0 33px, #bcd2e4 33px 34px); }
+.note h2 { font-size: 50px; line-height: 51px; margin-bottom: 17px; }
+.note ol { padding-left: 1.1em; }
+.note p { margin-top: 34px; color: #b3201c; transform: rotate(-2deg); }
+.print-rip { flex: none; width: 830px; margin: 60px 0 0 -60px; transform: rotate(1.6deg); }
+.tape-c { left: 46%; top: -18px; transform: rotate(-2deg); }
+
+/* -------------------------------------------------------------- binder ---- */
+
+.binder-wrap { width: min(1180px, 100% - 48px); margin: 150px auto 0; }
+.binder-words { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; margin-bottom: 36px; }
+.binder-words h2 { font-size: 78px; -webkit-text-stroke: 1.6px; }
+.binder { display: grid; grid-template-columns: 1fr 1fr; padding: 16px; border-radius: 22px; background: repeating-linear-gradient(45deg, #24292b 0 2px, #1b2022 2px 4px); box-shadow: inset 0 0 0 3px #3a4144, inset 0 0 0 5px #15191a, var(--lift); }
+.leaf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; background: #2d3335; }
+.leaf:first-child { border-radius: 9px 0 0 9px; box-shadow: inset -18px 0 18px -12px #0c0f10; }
+.leaf:last-child { border-radius: 0 9px 9px 0; box-shadow: inset 18px 0 18px -12px #0c0f10; }
+.pocket { position: relative; display: grid; place-items: center; height: 236px; border: 1px dashed #59625f; border-top: 0; border-radius: 3px; background: #3a4244; overflow: hidden; }
+/* The clear plastic over each disc. */
+.pocket::after { content: ''; position: absolute; inset: 34px 0 0; background: linear-gradient(112deg, rgba(255, 255, 255, .06) 20%, rgba(255, 255, 255, .3) 28%, rgba(255, 255, 255, .06) 36% 60%, rgba(255, 255, 255, .17) 66%, rgba(255, 255, 255, .04) 72%); border-top: 2px solid rgba(255, 255, 255, .35); }
+.cd { position: relative; width: 160px; height: 160px; zoom: 1.3; border-radius: 50%; overflow: clip; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+.cd img { position: absolute; max-width: none; width: 1266px; height: auto; }
+.cd::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #2f3638 0 9px, #cfd8da 9.5px 24px, #8f9a9d 24.5px 25.5px, transparent 26px 77px, rgba(255, 255, 255, .55) 78px); }
+
+/* ---------------------------------------------------------------- last ---- */
+
+.last { position: relative; width: min(1100px, 100% - 48px); height: 660px; margin: 130px auto 60px; }
+.sleeve { position: absolute; right: 30px; top: 0; width: 560px; }
+.sleeve-disc { position: absolute; left: -210px; top: 70px; width: 440px; transform: rotate(-12deg); }
+.sleeve-disc img { filter: drop-shadow(5px 9px 9px rgba(20, 40, 46, .35)); }
+.sleeve-disc span { position: absolute; left: 42px; top: 172px; font: 78px/1 var(--marker); -webkit-text-stroke: 2px; transform: rotate(-60deg); }
+.sleeve-front { position: relative; padding: 56px 54px 46px; min-height: 560px; background: linear-gradient(135deg, #fff, #f1f5f5 70%, #e6ecec); box-shadow: var(--lift); transform: rotate(2deg); }
+/* The flap folded over at the top. */
+.sleeve-front::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: linear-gradient(#fff, #e9efef); box-shadow: 0 2px 3px rgba(20, 40, 46, .22); }
+.sleeve h2 { font-size: 82px; -webkit-text-stroke: 1.8px; }
+.sleeve dl { margin: 26px 0 30px; font: 32px/1.2 var(--marker); color: #1b2c8c; }
+.sleeve dl div { display: flex; gap: 14px; }
+.sleeve dt { width: 104px; } 
+.sleeve p { margin-top: 22px; font-size: 15px; }
+.mini-print { position: absolute; left: 0; bottom: 0; z-index: 3; padding: 12px 12px 8px; background: #fdfefe; box-shadow: var(--lift); transform: rotate(-4deg); }
+.mini-print p { font: 32px/1.3 var(--marker); text-align: center; }
+
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 28px; width: min(1320px, 100% - 48px); margin: 0 auto; padding: 22px 0 26px; font-size: 14px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+footer a:hover { background: none; text-decoration: underline; }
+
+/* ---------------------------------------------------------- responsive ---- */
+
+@media (max-width: 1240px) {
+  .hero { zoom: .84; }
+  .print-rip { width: 640px; }
+}
+@media (max-width: 1000px) {
+  .hero { zoom: 1; height: auto; padding-bottom: 10px; display: flex; flex-direction: column; }
+  .disc { order: -1; }
+  .disc { position: relative; flex: none; align-self: center; left: 0; top: 0; zoom: var(--z, .92); }
+  .print-app { position: relative; left: 0; top: 0; width: 100%; margin-top: -60px; z-index: -1; }
+  .hero { isolation: isolate; }
+  .tape-a { right: 20px; } .tape-b { display: none; }
+  .pitch { position: relative; left: 0; top: 0; width: auto; margin-top: 36px; }
+  .ripping { flex-direction: column; margin-top: 80px; }
+  .note { flex: none; width: min(470px, 100%); }
+  .print-rip { width: 100%; margin: -30px 0 0; }
+  .card { padding: 40px 34px; }
+  .card-art { width: 420px; right: -170px; top: -130px; }
+  .card ol { width: 100%; }
+  .card h2 { font-size: 52px; }
+  .binder { grid-template-columns: 1fr; }
+  .leaf:nth-child(2) { display: none; }
+  .leaf:first-child { border-radius: 9px; box-shadow: none; }
+  .last { height: auto; margin-top: 90px; }
+  .sleeve { position: relative; right: auto; width: min(560px, 100%); margin-left: auto; }
+  .mini-print { position: relative; width: fit-content; margin: 0 0 40px; }
+}
+@media (max-width: 760px) { .disc { --z: .76; } }
+@media (max-width: 620px) { .disc { --z: .6; } }
+@media (max-width: 700px) {
+  header { width: calc(100% - 32px); gap: 14px; padding: 12px 0; font-size: 14px; }
+  header nav { gap: 13px; overflow-x: auto; scrollbar-width: none; }
+  .hero, .inlay, .ripping, .binder-wrap, .last, footer { width: calc(100% - 32px); }
+  .disc { --z: .46; }
+  .print, .print::after { padding: 8px; inset: auto; }
+  .print::after { inset: 8px; }
+  .print-app { margin-top: -26px; }
+  .pitch { grid-template-columns: auto; justify-items: start; gap: 16px; }
+  .inlay { grid-template-columns: 26px minmax(0, 1fr); margin-top: 60px; }
+  .spine { line-height: 26px; font-size: 12px; } .spine b { font-size: 15px; } .spine-r { display: none; }
+  .card { padding: 30px 20px; }
+  .card-art { width: 270px; right: -120px; top: -100px; }
+  .card h2 { font-size: 42px; max-width: 3.4em; }
+  .small-print { grid-template-columns: 1fr; gap: 16px; }
+  .note { padding: 50px 20px 34px 58px; font-size: 27px; background: linear-gradient(90deg, transparent 43px, #e88b8b 43px 45px, transparent 45px), repeating-linear-gradient(#fdfefb 0 33px, #bcd2e4 33px 34px); }
+  .note h2 { font-size: 42px; }
+  .binder-wrap { margin-top: 90px; }
+  .binder-words { grid-template-columns: 1fr; gap: 16px; }
+  .binder-words h2 { font-size: 60px; }
+  .leaf { padding: 8px; gap: 8px; } .binder { padding: 9px; }
+  .pocket { height: 164px; } .cd { zoom: .88; }
+  .sleeve-disc { width: 300px; left: -40px; top: -120px; } .sleeve-disc span { left: 60px; top: 50px; font-size: 56px; transform: rotate(-20deg); }
+  .sleeve { margin-top: 150px; }
+  .sleeve-front { padding: 46px 26px 34px; min-height: 0; }
+  .sleeve h2 { font-size: 62px; }
+  .mini-print { width: 100%; }
+}
+
+@media (max-width: 620px) and (min-width: 480px) { .disc { --z: .6; } }
+@media (max-width: 370px) { .disc { --z: .39; } .card-art { width: 210px; right: -110px; top: -90px; } }

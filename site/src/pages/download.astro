@@ -9,6 +9,7 @@ import { getCollection } from 'astro:content';
 
 const setup = release.files.find((f) => f.kind === 'setup')!;
 const portable = release.files.find((f) => f.kind === 'portable')!;
+const dmg = release.files.find((f) => f.kind === 'dmg');
 const mb = (n: number | null) => (n ? `${(n / 1048576).toFixed(1)} MB` : 'TBA');
 const date = longDate(new Date(release.date + 'T12:00:00Z'));
 const notes = (await getCollection('news', (e) => !e.data.draft && e.data.version === release.version))[0];
@@ -18,13 +19,15 @@ const files = [
     text: 'Installs Lime for your Windows account only, no administrator rights needed. Adds a Start menu entry, updates itself and can be removed from Settings › Apps.' },
   { f: portable, title: 'Portable zip', rec: false,
     text: 'Unzip anywhere and run Lime.exe. Nothing is installed; your library and settings are still kept in your user profile. Tells you about updates but doesn\'t install them.' },
+  ...(dmg ? [{ f: dmg, title: 'macOS disk image', rec: false,
+    text: 'For Macs with Apple silicon. Open it and drag Lime to Applications. Lime is not notarized by Apple yet: the first time, approve it in System Settings › Privacy & Security › Open Anyway. New versions are downloaded from this page.' }] : []),
 ];
 ---
 <Base title="Download"
-      description={`Download Lime ${release.version} for Windows 10 and 11: installer or portable zip, with SHA-256 checksums.`}>
+      description={`Download Lime ${release.version} for Windows 10 and 11${dmg ? ' and macOS' : ''}, with SHA-256 checksums.`}>
   <h1>Download Lime</h1>
   <p>
-    Version <strong>{release.version}</strong>, released {date}. Free, for Windows 10 and 11 (64-bit).
+    Version <strong>{release.version}</strong>, released {date}. Free, for Windows 10 and 11 (64-bit){dmg && ' and macOS 11 or later (Apple silicon)'}.
     {notes && <><a href={url(`/news/${notes.id}/`)}>Release notes</a>.</>}
   </p>
 
@@ -61,9 +64,10 @@ const files = [
   <table class="req">
     <tbody>
       <tr><th scope="row">Windows</th><td>Windows 10 or 11, 64-bit (x64)</td></tr>
-      <tr><th scope="row">Graphics</th><td>Direct3D 11 (falls back to software rendering)</td></tr>
+      {dmg && <tr><th scope="row">Mac</th><td>macOS 11 or later, Apple silicon</td></tr>}
+      <tr><th scope="row">Graphics</th><td>On Windows, Direct3D 11 (falls back to software rendering)</td></tr>
       <tr><th scope="row">Disk</th><td>About 50 MB, plus room for the library database and caches</td></tr>
-      <tr><th scope="row">CD ripping</th><td>Any CD or DVD drive</td></tr>
+      <tr><th scope="row">CD ripping</th><td>Any CD or DVD drive (Windows only for now)</td></tr>
       <tr><th scope="row">iPod sync</th><td>iPod classic, nano (1st-4th gen.), mini or shuffle in disk mode</td></tr>
     </tbody>
   </table>
@@ -71,6 +75,7 @@ const files = [
   <h2 id="verify">Check your download</h2>
   <p>Compare the file's SHA-256 checksum with the value below. In PowerShell:</p>
   <pre><code>Get-FileHash .\Downloads\{setup.name} -Algorithm SHA256</code></pre>
+  {dmg && <><p>On a Mac, in Terminal:</p><pre><code>shasum -a 256 ~/Downloads/{dmg.name}</code></pre></>}
   <dl class="hashes">
     {files.map(({ f }) => (
       <>

@@ -2,17 +2,17 @@
   "format": 1,
   "product": "Lime",
   "channel": "alpha",
-  "version": "0.1.0-alpha.2",
-  "release_date": "2026-12-29",
+  "version": "0.1.0-alpha.3",
+  "release_date": "2027-01-01",
   "min_supported_version": "0.1.0-alpha.1",
-  "notes": "# Lime 0.1.0-alpha.2\n\nA bugfix update to the first public alpha of Lime, a free music manager for Windows 10 and 11 (64-bit). Back up your music library before you start.\n\n## Fixed\n\n- After a CD rip, View Log, View .nfo and Show Folder now open the log, the .nfo file and the album folder. Before, they opened the iPod Sync dialog.\n- iPod sync now offers AAC from 96 to 192 kbps only, the range the Windows AAC encoder supports. AAC 256 and AAC 320 are no longer shown in the plan or in the quality limits. A limit saved at 256 or 320 now means AAC 192.\n- In the Sync dialog and other dialogs, the selected item in a list stays readable when the dialog isn't the active window.\n- The message shown when a sync finishes now belongs to the Sync dialog, so closing it no longer unlocks the main window while the Sync dialog is still open.\n- Lime no longer starts the graphics device while it is closing, which could crash Lime on exit.\n\n## Known issues\n\n- The known issues listed for 0.1.0-alpha.1 still apply: https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.1\n\n## Reporting bugs\n\nPlease open an issue at https://github.com/lime-project/lime/issues with your Lime version (Help, About Lime), your Windows version, and what you did and what happened. Attach the crash report if there is one, and for ripping problems the rip's .log file. Don't attach your library database to a public issue.\n\nThank you for testing Lime!\n",
-  "page_url": "https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.2",
+  "notes": "# Lime 0.1.0-alpha.3\n\nLime now runs on **macOS**, alongside Windows. This is the first\ncross-platform alpha of Lime, a free music manager. Linux packages follow in\nthe next alpha. It is early software: back up your music library before you\nstart.\n\n## New: macOS\n\nThe same Lime — library, playback, search, the Midnight look, Album Flow, the\nalbum grid, the mini player, Settings, Get Info, smart playlists and iPod\nsync — now has a native macOS build.\n\n- **macOS** (`Lime-0.1.0-alpha.3.dmg`): drag Lime to Applications. Lime is not\n  notarized by Apple yet, so on first launch approve it in **System Settings\n  > Privacy & Security > Open Anyway**.\n- **Windows** (`LimeSetup-0.1.0-alpha.3.exe` / portable zip): as before.\n\n## New: Soulseek\n\nFind and download music on the Soulseek network from inside Lime (sidebar >\nNETWORK > Soulseek), with results grouped into album folders, download\nchecks, album-cover fetching and automatic import. Sharing is off unless you\nturn it on. A **Missing Tracks** view (sidebar > LIBRARY > Missing) compares\nyour albums against MusicBrainz and can look for the gaps on Soulseek.\n\n## Also in this release\n\n- macOS media controls: Lime appears in Control Center / Now Playing and\n  responds to the keyboard media keys.\n- Watch folders: new music dropped into a folder you choose is imported\n  automatically (Settings > Import).\n- Security: fixed crashes that a deliberately malformed audio file could\n  trigger.\n\n## Experimental / known limits\n\n- The macOS build is new; please report anything broken.\n- iPod sync on macOS is experimental.\n- CD ripping stays Windows-only; it is not in the macOS build yet.\n- The in-app updater runs on Windows only; on macOS, download new versions\n  from the releases page.\n- Earlier known issues still apply:\n  https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.1\n\n## Reporting bugs\n\nPlease open an issue at https://github.com/lime-project/lime/issues with your\nLime version (Help > About Lime), your operating system, and what you did and\nwhat happened. Don't attach your library database to a public issue.\n\nThank you for testing Lime!\n",
+  "page_url": "https://github.com/lime-project/lime/releases/tag/v0.1.0-alpha.3",
   "setup": {
-    "url": "https://github.com/lime-project/lime/releases/download/v0.1.0-alpha.2/LimeSetup-0.1.0-alpha.2.exe",
-    "size": 11913928,
-    "sha256": "c79a4ee09844871a4140ebfca1f4d6df766f459dd081033f0b078023207f5c91"
+    "url": "https://github.com/lime-project/lime/releases/download/v0.1.0-alpha.3/LimeSetup-0.1.0-alpha.3.exe",
+    "size": 11948963,
+    "sha256": "ca037abd82ebd3080f79fc7c97ffe43ef53491fbe4245c8d9964a9b1a2500329"
   },
-  "expires": 1801165283,
+  "expires": 1801430053,
   "key_id": "dbfd7bddbdf20ba1",
-  "signature": "QciKXF4Rex2Gy7uUHnl0lGaCqcGFsLDMgLvgt//MjmE/7/oziCsHcfxQ0OO4A39cVcVTAt0h2CIoRbhZTrV0CA=="
+  "signature": "xv8y+AxCgDgcPtY+JBB42AbqrqWW0YuoejxZ6rZe4x2zdTxHM+u1iIQ5JsDKkE/Czk0pMmMNSCDs5Wk7phBfBg=="
 }

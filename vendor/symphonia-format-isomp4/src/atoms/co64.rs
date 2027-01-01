@@ -30,7 +30,7 @@ impl Atom for Co64Atom {
         let entry_count = reader.read_be_u32()?;
 
         // TODO: Apply a limit.
-        let mut chunk_offsets = Vec::with_capacity(entry_count as usize);
+        let mut chunk_offsets = Vec::with_capacity(crate::atoms::table_capacity(entry_count));
 
         for _ in 0..entry_count {
             chunk_offsets.push(reader.read_be_u64()?);

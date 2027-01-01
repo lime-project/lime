@@ -431,7 +431,10 @@ impl PacketTable {
         let priming_frames = reader.read_be_i32()?;
         let remainder_frames = reader.read_be_i32()?;
 
-        let mut packets = Vec::with_capacity(total_packets as usize);
+        // Lime: the packet count comes from the file and is not checked against the chunk size;
+        // reserving it outright let a crafted chunk request any amount of memory. The table still
+        // grows to its real size as packets are read.
+        let mut packets = Vec::with_capacity((total_packets as u64).min(4096) as usize);
         let mut current_frame = 0;
         let mut packet_offset = 0;
 

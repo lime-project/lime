@@ -283,6 +283,41 @@ mod tests {
         assert!((lm.integrated_lufs - ls.integrated_lufs).abs() < 0.01, "{} vs {}", lm.integrated_lufs, ls.integrated_lufs);
     }
 
+    /// Found by fuzzing: these AAC files make the decoder panic. They must
+    /// fail on their own and leave the worker alive for the next song.
+    #[test]
+    fn malformed_aac_fails_without_killing_the_worker() {
+        let dir = crate::testutil::TempDir::new("badaac");
+        let an = Analyzer::new(1);
+        for (i, b) in [&include_bytes!("../testdata/aac_window_groups.bin")[..], &include_bytes!("../testdata/aac_step_zero.bin")[..]].iter().enumerate() {
+            let p = dir.path().join(format!("bad{i}.aac"));
+            std::fs::write(&p, b).unwrap();
+            assert!(analyze(&p).is_err());
+            let _ = crate::check::check_stream(&p, false, 60.0); // must return
+            an.submit_track(i as u64, &p);
+        }
+        let good = dir.path().join("good.wav");
+        crate::testutil::write_wav(&good, 44100, 2, &sine(1000.0, 0.1, 44100, 2, 44100));
+        an.submit_track(9, &good);
+        let mut got = Vec::new();
+        while let Some(AnalysisResult::Track { id, result }) = an.recv_timeout(std::time::Duration::from_secs(20)) {
+            got.push((id, result.is_ok()));
+            if id == 9 {
+                break;
+            }
+        }
+        assert_eq!(got, vec![(0, false), (1, false), (9, true)]);
+    }
+
+    /// A header with an absurd sample rate is refused, not resampled.
+    #[test]
+    fn absurd_sample_rate_is_refused() {
+        let dir = crate::testutil::TempDir::new("badrate");
+        let p = dir.path().join("a.wav");
+        crate::testutil::write_wav(&p, 4_000_000_000 / 8, 1, &[0.0; 64]);
+        assert!(analyze(&p).is_err());
+    }
+
     #[test]
     fn silence_has_zero_gain() {
         let l = analyze_samples(&vec![0.0; 48000 * 2], 48000, 2).unwrap();

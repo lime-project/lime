@@ -41,7 +41,7 @@ impl Atom for StszAtom {
 
         let sample_sizes = if sample_size == 0 {
             // TODO: Apply a limit.
-            let mut entries = Vec::with_capacity(sample_count as usize);
+            let mut entries = Vec::with_capacity(crate::atoms::table_capacity(sample_count));
 
             for _ in 0..sample_count {
                 entries.push(reader.read_be_u32()?);

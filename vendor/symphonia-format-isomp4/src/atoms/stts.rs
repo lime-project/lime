@@ -89,7 +89,7 @@ impl Atom for SttsAtom {
         let mut total_duration = 0;
 
         // TODO: Limit table length.
-        let mut entries = Vec::with_capacity(entry_count as usize);
+        let mut entries = Vec::with_capacity(crate::atoms::table_capacity(entry_count));
 
         for _ in 0..entry_count {
             let sample_count = reader.read_be_u32()?;

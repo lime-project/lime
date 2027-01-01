@@ -47,6 +47,10 @@ pub fn codec_is_lossless(short: &str) -> bool {
 /// Decode `path` from start to end (at most `max_secs` of audio), counting
 /// frames and errors; `verify_md5` checks FLAC's audio checksum.
 pub fn check_stream(path: &Path, verify_md5: bool, max_secs: f64) -> Result<StreamCheck, String> {
+    crate::decode::guarded(|| check_stream_inner(path, verify_md5, max_secs))
+}
+
+fn check_stream_inner(path: &Path, verify_md5: bool, max_secs: f64) -> Result<StreamCheck, String> {
     let file = File::open(path).map_err(|e| e.to_string())?;
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();

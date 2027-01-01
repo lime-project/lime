@@ -233,6 +233,14 @@ impl VorbisCodebook {
         let codebook_dimensions = bs.read_bits_leq32(16)? as u16;
         let codebook_entries = bs.read_bits_leq32(24)?;
 
+        // Lime: the format allows 2^24 entries per codebook and 256 codebooks, and a codebook of
+        // that size costs a handful of header bytes to declare but hundreds of megabytes and
+        // seconds to build. Real codebooks are tiny next to that (FFmpeg refuses more than 65536
+        // entries); refuse the rest instead of building them.
+        if codebook_entries > 1 << 16 {
+            return decode_error("vorbis: codebook too large");
+        }
+
         // Ordered flag.
         let is_length_ordered = bs.read_bool()?;
 
@@ -303,6 +311,14 @@ impl VorbisCodebook {
         let vq_vec = match lookup_type & 0xf {
             0 => None,
             1 | 2 => {
+                // Lime: the lookup table below holds entries x dimensions floats, and for lookup
+                // type 1 nothing in the stream has to back that size, so a few header bytes could
+                // ask for terabytes. Real codebooks are far smaller (FFmpeg refuses more than
+                // 65536 entries or 16 dimensions); refuse anything beyond that product.
+                if u64::from(codebook_entries) * u64::from(codebook_dimensions) > 1 << 20 {
+                    return decode_error("vorbis: codebook too large");
+                }
+
                 let min_value = float32_unpack(bs.read_bits_leq32(32)?);
                 let delta_value = float32_unpack(bs.read_bits_leq32(32)?);
                 let value_bits = bs.read_bits_leq32(4)? + 1;

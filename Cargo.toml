@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
+exclude = ["vendor"]
 
 [workspace.package]
 edition = "2021"
@@ -64,3 +65,15 @@ overflow-checks = true
 
 [profile.dist.package.lime-tags]
 overflow-checks = true
+
+# Symphonia's demuxers size allocations from length fields in the file, so a
+# few crafted bytes could make them request terabytes and abort the whole app
+# (an allocation failure is not a panic; no catch_unwind stops it). These are
+# the 0.5.5 sources with those allocations bounded; see vendor/README.md.
+[patch.crates-io]
+symphonia-core = { path = "vendor/symphonia-core" }
+symphonia-format-isomp4 = { path = "vendor/symphonia-format-isomp4" }
+symphonia-format-caf = { path = "vendor/symphonia-format-caf" }
+symphonia-format-riff = { path = "vendor/symphonia-format-riff" }
+symphonia-metadata = { path = "vendor/symphonia-metadata" }
+symphonia-codec-vorbis = { path = "vendor/symphonia-codec-vorbis" }

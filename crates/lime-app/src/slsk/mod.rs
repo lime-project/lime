@@ -2187,8 +2187,7 @@ pub(crate) fn job_choose_cover(i: usize) {
 
 pub(crate) fn open_path(p: &Path) {
     let _ = std::fs::create_dir_all(p);
-    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    let _ = std::process::Command::new(opener).arg(p).spawn();
+    let _ = crate::actions::open_folder(p);
 }
 
 pub(crate) fn clear_finished() {

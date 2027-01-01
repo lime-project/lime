@@ -142,6 +142,9 @@ impl<R: io::Read> io::Seek for ReadOnlySource<R> {
 
 /// `ReadBytes` provides methods to read bytes and interpret them as little- or big-endian
 /// unsigned integers or floating-point values of standard widths.
+/// Lime: the first allocation, and the smallest growth step, of a boxed-slice read.
+const BOXED_SLICE_STEP: usize = 64 * 1024;
+
 pub trait ReadBytes {
     /// Reads a single byte from the stream and returns it or an error.
     fn read_byte(&mut self) -> io::Result<u8>;
@@ -332,17 +335,41 @@ pub trait ReadBytes {
     /// Reads up-to the number of bytes requested, and returns a boxed slice of the data or an
     /// error.
     fn read_boxed_slice(&mut self, len: usize) -> io::Result<Box<[u8]>> {
-        let mut buf = vec![0u8; len];
-        let actual_len = self.read_buf(&mut buf)?;
-        buf.truncate(actual_len);
+        // Lime: `len` usually comes straight from the file, so the buffer grows as data arrives
+        // (see `read_boxed_slice_exact`). As before, a short read ends it and only a stream that
+        // has nothing at all is an error.
+        let mut buf = Vec::new();
+        loop {
+            let filled = buf.len();
+            let step = (len - filled).min(filled.max(BOXED_SLICE_STEP));
+            buf.resize(filled + step, 0u8);
+            let read = match self.read_buf(&mut buf[filled..]) {
+                Ok(read) => read,
+                Err(err) if filled > 0 && err.kind() == io::ErrorKind::UnexpectedEof => 0,
+                Err(err) => return Err(err),
+            };
+            buf.truncate(filled + read);
+            if read < step || buf.len() == len {
+                break;
+            }
+        }
         Ok(buf.into_boxed_slice())
     }
 
     /// Reads exactly the number of bytes requested, and returns a boxed slice of the data or an
     /// error.
     fn read_boxed_slice_exact(&mut self, len: usize) -> io::Result<Box<[u8]>> {
-        let mut buf = vec![0u8; len];
-        self.read_buf_exact(&mut buf)?;
+        // Lime: `len` usually comes straight from the file (an atom, chunk or element size).
+        // Allocating it up front let a few crafted bytes request terabytes, which aborts the
+        // process. Grow the buffer as data actually arrives instead: a length the stream cannot
+        // back now fails with an end-of-stream error after at most one step of extra memory.
+        let mut buf = Vec::new();
+        while buf.len() < len {
+            let filled = buf.len();
+            let step = (len - filled).min(filled.max(BOXED_SLICE_STEP));
+            buf.resize(filled + step, 0u8);
+            self.read_buf_exact(&mut buf[filled..])?;
+        }
         Ok(buf.into_boxed_slice())
     }
 

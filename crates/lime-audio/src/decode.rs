@@ -55,7 +55,24 @@ pub(crate) fn trim_window(start: u64, n: usize, lo: u64, hi: Option<u64>) -> (us
     ((a - start) as usize, (b - a) as usize)
 }
 
+/// Run decoder code on an untrusted file. Its demuxers and codecs can panic
+/// on malformed input (AAC does); that must fail the file, never take down
+/// the playback, loudness or download-check thread that is reading it.
+pub(crate) fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| Err(BROKEN.into()))
+}
+
+const BROKEN: &str = "The file is damaged";
+
+/// Formats worth decoding: a made-up header (0 channels, 4 GHz) would
+/// otherwise reach the resampler, which allocates by sample rate.
+fn sane_format(rate: u32, channels: usize) -> bool {
+    (1_000..=1_536_000).contains(&rate) && (1..=32).contains(&channels)
+}
+
 pub struct Source {
+    /// A decoder panicked: its state is unknown, so it isn't used again.
+    broken: bool,
     format: Box<dyn FormatReader>,
     decoder: Box<dyn Decoder>,
     track_id: u32,
@@ -91,6 +108,10 @@ impl Source {
 
     /// Open; `fallback` gapless info is used when the file carries none.
     pub fn open_with(path: &Path, fallback: Option<GaplessInfo>) -> Result<Self, String> {
+        guarded(|| Self::open_inner(path, fallback))
+    }
+
+    fn open_inner(path: &Path, fallback: Option<GaplessInfo>) -> Result<Self, String> {
         let file = File::open(path).map_err(|e| e.to_string())?;
         let mss = MediaSourceStream::new(Box::new(file), Default::default());
         let mut hint = Hint::new();
@@ -122,6 +143,9 @@ impl Source {
             .make(&params, &DecoderOptions::default())
             .map_err(|e| format!("Unsupported codec ({e})"))?;
         let rate = params.sample_rate.ok_or("unknown sample rate")?;
+        if !sane_format(rate, params.channels.map_or(1, |c| c.count())) {
+            return Err(BROKEN.into());
+        }
         let codec_delay = params.delay.unwrap_or(0) as u64;
         let manual = if params.delay.is_some() { None } else { smpb.or(fallback) };
         let (lo, hi, length) = match manual {
@@ -136,7 +160,7 @@ impl Source {
             }
             None => (0, None, params.n_frames.map(|n| n as f64 / rate as f64)),
         };
-        Ok(Self { format, decoder, track_id, rate, time_base: params.time_base, codec_delay, manual, lo, hi, length })
+        Ok(Self { broken: false, format, decoder, track_id, rate, time_base: params.time_base, codec_delay, manual, lo, hi, length })
     }
 
     /// Timestamp → frames at the track rate.
@@ -161,6 +185,22 @@ impl Source {
     /// Next block of interleaved f32 samples; Ok(None) at end of stream.
     /// Also returns the block's (rate, channels), which may change mid-stream.
     pub fn next_block(&mut self) -> Result<Option<(Vec<f32>, u32, usize)>, String> {
+        self.guard(Self::next_block_inner)
+    }
+
+    fn guard<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, String>) -> Result<T, String> {
+        if self.broken {
+            return Err(BROKEN.into());
+        }
+        self.broken = true; // stays set if `f` panics
+        guarded(|| {
+            let r = f(self);
+            self.broken = false;
+            r
+        })
+    }
+
+    fn next_block_inner(&mut self) -> Result<Option<(Vec<f32>, u32, usize)>, String> {
         loop {
             let packet = match self.format.next_packet() {
                 Ok(p) => p,
@@ -184,6 +224,9 @@ impl Source {
                 Ok(buf) => {
                     let spec = *buf.spec();
                     let n = buf.frames();
+                    if !sane_format(spec.rate, spec.channels.count()) {
+                        return Err(BROKEN.into());
+                    }
                     if n == 0 {
                         continue;
                     }
@@ -207,6 +250,10 @@ impl Source {
     /// Seek so that the next decoded frame is exactly at `secs` (track
     /// timeline, i.e. after priming). Returns the position reached.
     pub fn seek(&mut self, secs: f64) -> Result<f64, String> {
+        self.guard(|s| s.seek_inner(secs))
+    }
+
+    fn seek_inner(&mut self, secs: f64) -> Result<f64, String> {
         let secs = secs.max(0.0);
         let target = (secs * self.rate as f64).round() as u64;
         let (seek_to, raw_target) = match self.manual {

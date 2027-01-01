@@ -68,7 +68,7 @@ impl Atom for StscAtom {
         let entry_count = reader.read_be_u32()?;
 
         // TODO: Apply a limit.
-        let mut entries = Vec::with_capacity(entry_count as usize);
+        let mut entries = Vec::with_capacity(crate::atoms::table_capacity(entry_count));
 
         for _ in 0..entry_count {
             entries.push(StscEntry {

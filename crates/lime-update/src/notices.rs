@@ -179,6 +179,22 @@ pub fn third_party_notices_for(root: &Path, cargo: &str, target: &str) -> String
     }
 }
 
+/// Is package `p` of `cargo metadata` output `v` one of the vendored crates
+/// (`vendor/` at the workspace root, wired in with `[patch.crates-io]`)?
+/// Like Lime's own crates they have no registry source, but they are
+/// third-party code under their own license.
+fn is_vendored(v: &serde_json::Value, p: &serde_json::Value) -> bool {
+    let norm = |s: &str| s.replace('\\', "/");
+    let (Some(root), Some(manifest)) = (v["workspace_root"].as_str(), p["manifest_path"].as_str()) else { return false };
+    p["source"].is_null() && norm(manifest).starts_with(&format!("{}/vendor/", norm(root).trim_end_matches('/')))
+}
+
+/// Is package `p` third-party code (a registry or git package, or a
+/// vendored crate), as opposed to one of Lime's own workspace crates?
+fn is_third_party(v: &serde_json::Value, p: &serde_json::Value) -> bool {
+    !p["source"].is_null() || is_vendored(v, p)
+}
+
 /// [`third_party_notices`] from `cargo metadata` JSON.
 pub fn notices_from_metadata(json: &[u8]) -> String {
     let mut out = String::from(HEADER);
@@ -187,7 +203,7 @@ pub fn notices_from_metadata(json: &[u8]) -> String {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|p| !p["source"].is_null())
+        .filter(|p| is_third_party(&v, p))
         .map(|p| {
             let s = |k: &str| p[k].as_str().unwrap_or("").to_string();
             (s("name"), s("version"), s("license"), s("repository"))
@@ -247,7 +263,7 @@ fn is_license_file(name: &str) -> bool {
 /// [`TEXTS_MARKER`]; CRLF line endings.
 pub fn license_texts_from_metadata(json: &[u8]) -> String {
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(json) else { return String::new() };
-    let mut pkgs: Vec<&serde_json::Value> = v["packages"].as_array().into_iter().flatten().filter(|p| !p["source"].is_null()).collect();
+    let mut pkgs: Vec<&serde_json::Value> = v["packages"].as_array().into_iter().flatten().filter(|p| is_third_party(&v, p)).collect();
     pkgs.sort_by_key(|p| (p["name"].as_str().unwrap_or("").to_string(), p["version"].as_str().unwrap_or("").to_string()));
     // (text, [“crate version (file)”]) in first-seen order.
     let mut texts: Vec<(String, Vec<String>)> = Vec::new();
@@ -262,6 +278,7 @@ pub fn license_texts_from_metadata(json: &[u8]) -> String {
         }
     };
     let mut mpl: Vec<String> = Vec::new();
+    let mut mpl_modified: Vec<String> = Vec::new();
     for p in pkgs {
         let s = |k: &str| p[k].as_str().unwrap_or("").to_string();
         let (name, version, license, repo) = (s("name"), s("version"), s("license"), s("repository"));
@@ -300,7 +317,9 @@ pub fn license_texts_from_metadata(json: &[u8]) -> String {
         for (n, t) in files {
             add(t, format!("{name} {version} ({n})"));
         }
-        if license.contains("MPL-2.0") {
+        if license.contains("MPL-2.0") && is_vendored(&v, p) {
+            mpl_modified.push(format!("  {name} {version}: vendor/{name}"));
+        } else if license.contains("MPL-2.0") {
             mpl.push(format!(
                 "  {name} {version}: https://crates.io/crates/{name}/{version}{}",
                 if repo.is_empty() { String::new() } else { format!(" and {repo}") }
@@ -314,6 +333,18 @@ pub fn license_texts_from_metadata(json: &[u8]) -> String {
 Public License 2.0 (text below). Their source code is available from:\n",
         );
         for l in &mpl {
+            out.push_str(l);
+            out.push('\n');
+        }
+        out.push('\n');
+    }
+    if !mpl_modified.is_empty() {
+        out.push_str(&format!(
+            "Modified MPL-2.0 components. Lime uses the following crates with modifications, under the Mozilla Public \
+License 2.0 (text below). Their source code as used in Lime, modifications included, is in these folders of Lime's own \
+source code, {SOURCE_URL}:\n"
+        ));
+        for l in &mpl_modified {
             out.push_str(l);
             out.push('\n');
         }
@@ -399,6 +430,25 @@ mod tests {
         assert_eq!(p.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["mitcrate", "mplcrate"]);
     }
 
+    /// A vendored crate (no registry source, under `vendor/`) is third-party:
+    /// it is listed, gets its license text, and the notices say it is
+    /// modified and where that source is, as MPL-2.0 asks.
+    #[test]
+    fn vendored_crates_are_third_party_and_marked_modified() {
+        let json = br#"{"workspace_root":"C:\\src\\lime","packages":[
+            {"name":"mplvendored","version":"0.5.5","license":"MPL-2.0","repository":"https://x/mpl","source":null,"manifest_path":"C:\\src\\lime\\vendor\\mplvendored\\Cargo.toml","authors":[]},
+            {"name":"mplcrate","version":"0.5.5","license":"MPL-2.0","repository":"https://x/mpl","source":"registry+x","manifest_path":"Z:/nonexistent/mplcrate/Cargo.toml","authors":[]},
+            {"name":"lime-db","version":"0.1.0","license":"GPL-3.0-only","repository":null,"source":null,"manifest_path":"C:\\src\\lime\\crates\\lime-db\\Cargo.toml","authors":[]}]}"#;
+        let mut t = notices_from_metadata(json);
+        t.push_str(&license_texts_from_metadata(json));
+        let p = parse(&t);
+        assert_eq!(p.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["mplcrate", "mplvendored"]);
+        assert!(t.contains("uses the following crates unmodified") && t.contains("https://crates.io/crates/mplcrate/0.5.5"));
+        assert!(!t.contains("https://crates.io/crates/mplvendored"), "the registry copy is not the source Lime ships");
+        assert!(t.contains("with modifications") && t.contains("  mplvendored 0.5.5: vendor/mplvendored"));
+        assert!(t.contains("mplvendored 0.5.5 (MPL-2.0, standard text)"));
+    }
+
     /// The real dependency tree: every third-party package ends up with a
     /// license text, every license is GPL-3.0 compatible ([`gpl3_compatible`])
     /// and every workspace crate is GPL-3.0-only.
@@ -420,7 +470,7 @@ mod tests {
             let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
             for p in v["packages"].as_array().unwrap() {
                 let (n, ver, lic) = (p["name"].as_str().unwrap(), p["version"].as_str().unwrap(), p["license"].as_str().unwrap_or(""));
-                if p["source"].is_null() {
+                if !is_third_party(&v, p) {
                     assert_eq!(lic, LIME_LICENSE, "workspace crate {n} must inherit license.workspace");
                     continue;
                 }

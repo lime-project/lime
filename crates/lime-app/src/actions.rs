@@ -78,12 +78,45 @@ pub fn reveal_label() -> &'static str {
     }
 }
 
+/// Arguments for macOS `open` that show folder `p` and never launch it.
+/// Folder names can come from strangers (Soulseek), and `open Album.app`
+/// starts a program, so a name with an extension is only revealed (-R).
+fn mac_folder_args(p: &std::path::Path) -> Vec<std::ffi::OsString> {
+    let mut a: Vec<std::ffi::OsString> = Vec::new();
+    if p.extension().is_some() {
+        a.push("-R".into());
+    }
+    a.push(p.into());
+    a
+}
+
+/// Open a folder in Finder (the file manager on Linux).
+pub fn open_folder(p: &std::path::Path) -> std::io::Result<std::process::Child> {
+    if cfg!(target_os = "macos") {
+        std::process::Command::new("open").args(mac_folder_args(p)).spawn()
+    } else {
+        std::process::Command::new("xdg-open").arg(p).spawn()
+    }
+}
+
+#[cfg(test)]
+mod open_tests {
+    #[test]
+    fn folders_that_look_like_programs_are_only_revealed() {
+        for n in ["Album.app", "Album.APP", "x.prefPane", "x.workflow", "x.pkg"] {
+            let p = std::path::Path::new("/tmp/dl").join(n);
+            assert_eq!(super::mac_folder_args(&p), vec![std::ffi::OsString::from("-R"), p.into()], "{n}");
+        }
+        assert_eq!(super::mac_folder_args("/tmp/dl/Album (2020)".as_ref()), vec![std::ffi::OsString::from("/tmp/dl/Album (2020)")]);
+    }
+}
+
 /// Show the song's file in Finder (the file manager on Linux).
 pub fn show_in_finder(id: i64) {
     let Some(path) = app::with(|a| a.db.path_of(id).ok().flatten()).flatten() else { return };
     let p = std::path::PathBuf::from(path);
     if cfg!(target_os = "macos") {
-        let r = if p.exists() { std::process::Command::new("open").arg("-R").arg(&p).spawn() } else { std::process::Command::new("open").arg(p.parent().unwrap_or(&p)).spawn() };
+        let r = if p.exists() { std::process::Command::new("open").arg("-R").arg(&p).spawn() } else { open_folder(p.parent().unwrap_or(&p)) };
         if r.is_err() {
             message("Could not open Finder.");
         }

@@ -534,9 +534,8 @@ pub struct InfoChunk {
 
 impl ParseChunk for InfoChunk {
     fn parse<B: ReadBytes>(reader: &mut B, tag: [u8; 4], len: u32) -> Result<InfoChunk> {
-        // TODO: Apply limit.
-        let mut value_buf = vec![0u8; len as usize];
-        reader.read_buf_exact(&mut value_buf)?;
+        // Lime: grows with the data instead of allocating the declared length up front.
+        let value_buf = reader.read_boxed_slice_exact(len as usize)?;
 
         Ok(InfoChunk { tag: riff::parse(tag, &value_buf) })
     }

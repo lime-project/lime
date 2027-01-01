@@ -32,6 +32,8 @@ your albums against MusicBrainz and can look for the gaps on Soulseek.
   responds to the keyboard media keys. The same works through MPRIS on Linux.
 - Watch folders: new music dropped into a folder you choose is imported
   automatically (Settings > Import).
+- Security: fixed crashes that a deliberately malformed audio file could
+  trigger.
 
 ## Experimental / known limits
 

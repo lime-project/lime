@@ -8,6 +8,13 @@
 use symphonia_core::errors::{decode_error, Result};
 use symphonia_core::io::ReadBytes;
 
+/// Lime: capacity to reserve for a table whose entry count comes from the file. The count is not
+/// checked against the atom or the file, so reserving it outright let a crafted atom request up to
+/// 64 GiB. The table still grows to its real size as entries are read.
+pub(crate) fn table_capacity(entry_count: u32) -> usize {
+    (entry_count as usize).min(4096)
+}
+
 pub(crate) mod alac;
 pub(crate) mod co64;
 pub(crate) mod ctts;

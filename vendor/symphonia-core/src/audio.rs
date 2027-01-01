@@ -287,6 +287,9 @@ pub struct AudioBuffer<S: Sample> {
     n_capacity: usize,
 }
 
+/// Lime: the most samples (frames x channels) one `AudioBuffer` may hold.
+const MAX_BUFFER_SAMPLES: u64 = 1 << 24;
+
 impl<S: Sample> AudioBuffer<S> {
     /// Instantiate a new `AudioBuffer` using the specified signal specification and of the given
     /// duration.
@@ -301,6 +304,11 @@ impl<S: Sample> AudioBuffer<S> {
         // samples. This assertion ensures the potential downcast of n_samples to usize below is
         // safe.
         assert!(n_samples <= (usize::MAX / mem::size_of::<S>()) as u64, "duration too large");
+
+        // Lime: decoders size this buffer from a header field (ALAC frame length, MP4 LPCM frames
+        // per packet). No real packet comes near this many samples; refusing here keeps a made-up
+        // header from allocating gigabytes.
+        assert!(n_samples <= MAX_BUFFER_SAMPLES, "duration too large");
 
         // Allocate sample buffer and default initialize all samples to silence.
         let buf = vec![S::MID; n_samples as usize];
